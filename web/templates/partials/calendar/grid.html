@@ -1,0 +1,39 @@
+{{define "grid"}}
+<div class="grid {{.Class}}" data-today="{{.Today}}" data-tz="{{.TZ}}" data-from="{{.From}}" data-clock="{{if .Clock12}}12{{else}}24{{end}}">
+    <div class="grid-scroll" tabindex="-1">
+        <div class="grid-sheet">
+            <div class="grid-head">
+                <div class="corner"></div>
+                {{range .Columns}}<div class="grid-day{{if and .Today (not .Name)}} today{{end}}">{{if .Name}}{{if .Href}}<a href="{{.Href}}"><b>{{.Name}}</b></a>{{else}}<span><b>{{.Name}}</b></span>{{end}}{{else}}{{if .Href}}<a href="{{.Href}}">{{.Weekday}} <b>{{.Num}}</b></a>{{else}}<span>{{.Weekday}} <b>{{.Num}}</b></span>{{end}}{{end}}</div>{{end}}
+            </div>
+            {{if .Rows}}
+            <div class="grid-allday">
+                <div class="corner">All day</div>
+                <div class="lanes">
+                    {{range .Bars}}{{template "bar" .}}{{end}}
+                    {{range .More}}<a class="more-link {{.Class}}"{{with .Href}} href="{{.}}"{{end}}>+{{.Count}} more</a>{{end}}
+                </div>
+            </div>
+            {{end}}
+            {{if .NightLabel}}<a class="grid-night" {{with .NightHref}}href="{{.}}"{{end}} title="{{if .Night}}Hide{{else}}Show{{end}} these hours"><span>{{.NightLabel}}</span></a>{{end}}
+            <div class="grid-body">
+                <div class="grid-hours" aria-hidden="true">
+                    {{range $i, $h := .Hours}}<div class="hour gr-{{.Row}}{{if not $i}} first{{end}}{{if .Hidden}} near{{end}}">{{.Label}}</div>{{end}}
+                    {{with .NowRow}}<div class="now-label gr-{{.}}">{{$.Now}}</div>{{end}}
+                </div>
+                {{range .Columns}}
+                <div class="grid-col{{if .Today}} today{{end}}{{if .Past}} past{{end}}" data-date="{{.Date.Format "2006-01-02"}}">
+                    {{range .Slots}}<a class="slot gr-{{.Row}} gs-12"{{with .Href}} href="{{.}}" data-dialog aria-label="New event"{{end}}></a>{{end}}
+                    {{range .Sleep}}<div class="sleep {{.Class}}"></div>{{end}}
+                    {{range .Busy}}<div class="busy {{.Class}}"></div>{{end}}
+                    {{range .Rails}}<i class="rail {{.Class}}" title="{{.Label}}"></i>{{end}}
+                    {{if .NowRow}}<div class="now gr-{{.NowRow}}"></div>{{end}}
+                    {{range .Blocks}}{{template "event_block" .}}{{end}}
+                    {{range .Points}}{{template "event_point" .}}{{end}}
+                </div>
+                {{end}}
+            </div>
+        </div>
+    </div>
+</div>
+{{end}}

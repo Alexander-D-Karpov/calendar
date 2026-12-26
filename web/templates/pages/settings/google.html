@@ -18,7 +18,7 @@
 {{template "google_grant" $}}
 {{end}}
 {{else}}
-<section class="card">
+<section class="section">
     <p>Connect Google to sync calendars and task lists both ways. You choose which ones sync and where they go.</p>
     {{template "google_grant" .}}
 </section>
@@ -40,7 +40,7 @@
             <tr>
                 <td>
                     {{.Name}}
-                    <div class="muted small">{{.Kind}}{{if .ReadOnly}} · read only{{end}}{{if .Missing}} · not found on Google{{end}}</div>
+                    <div class="muted small">{{.Kind}}{{if .ReadOnly}}, read only{{end}}{{if .Missing}}, not found on Google{{end}}</div>
                     <input type="hidden" name="{{.Key "entity"}}" value="{{.Entity}}">
                     <input type="hidden" name="{{.Key "remote"}}" value="{{.RemoteID}}">
                 </td>
@@ -62,7 +62,7 @@
                 </td>
                 <td class="small">
                     {{if .Bound}}
-                    {{with .LastSynced}}Synced {{$.Time .}}{{else}}Waiting for the first sync{{end}}{{if .Pending}} · {{.Pending}} to send{{end}}{{if .Watching}} · live{{end}}
+                    {{with .LastSynced}}Synced {{$.Time .}}{{else}}Waiting for the first sync{{end}}{{if .Pending}}, {{.Pending}} to send{{end}}{{if .Watching}}, live{{end}}
                     {{with .Error}}<div class="field-error">{{.}}</div>{{end}}
                     {{else}}<span class="muted">Not synced</span>{{end}}
                 </td>
@@ -72,16 +72,16 @@
         </table>
     </div>
     <p class="hint">Choosing an existing calendar or list also sends its current entries to Google. Todo times and durations stay here, Google Tasks keeps only the date. Checklists are stored in the task notes.</p>
-    <div class="form-actions"><button type="submit" class="btn btn-primary">Save</button></div>
+    <div class="actions"><button type="submit" class="btn btn-primary">Save</button></div>
 </form>
 {{end}}
 {{with .Data.Account}}
-<section class="card">
+<section class="section">
     <h2>Disconnect</h2>
     {{if $.Data.Fresh}}
     <form method="post" action="/settings/google/disconnect" class="form" data-confirm="Disconnect Google? Sync stops and access is revoked.">
         <input type="hidden" name="csrf_token" value="{{$.CSRF}}">
-        <div class="checks-row" role="radiogroup" aria-label="Synced entries">
+        <div class="checks" role="radiogroup" aria-label="Synced entries">
             <label class="check"><input type="radio" name="keep" value="1" checked> Keep synced entries as local copies</label>
             <label class="check"><input type="radio" name="keep" value="0"> Delete synced calendars and lists</label>
         </div>
@@ -103,7 +103,7 @@
     <button type="submit" class="btn btn-primary">{{template "icon-google"}}<span>{{if .Data.Account}}Reconnect Google{{else}}Connect Google Calendar and Tasks{{end}}</span></button>
 </form>
 {{with .Data.Conflicts}}
-<details class="card">
+<details class="section">
     <summary>Recent conflicts ({{len .}})</summary>
     <p class="muted">Both sides changed the same entry, so the newer one won. Nothing is lost: the losing version is kept here.</p>
     <table class="table">

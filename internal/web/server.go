@@ -2,12 +2,14 @@ package web
 
 import (
 	"context"
+	"encoding/base64"
 	"html/template"
 	"io/fs"
 	"log/slog"
 	"net/http"
 	"net/url"
 	"os"
+	"strings"
 
 	"github.com/Alexander-D-Karpov/calendar/internal/auth"
 	"github.com/Alexander-D-Karpov/calendar/internal/buildinfo"
@@ -97,6 +99,7 @@ func buildRenderer(root fs.FS, dev bool) (*Renderer, *Assets, error) {
 		"markdown": markdown.Render,
 		"colors":   colorsHref,
 		"zones":    Zones,
+		"webcal":   webcalURL,
 	})
 	if err != nil {
 		return nil, nil, err
@@ -156,6 +159,34 @@ func (s *Server) Clock() clock.Clock {
 
 func (s *Server) Logger() *slog.Logger {
 	return s.logger
+}
+
+// webcalURL lets a feed address through the template, which only trusts http.
+func webcalURL(s string) template.URL {
+	if !strings.HasPrefix(s, "webcal://") {
+		return ""
+	}
+	return template.URL(s) //nolint:gosec // the scheme is checked above
+}
+
+// OverlayRef is the kind of Ref that names a share link laid over a calendar.
+const OverlayRef = "overlay_link"
+
+// Ref signs an id for one user, so a page can carry a reference to something
+// that user has proved to know without carrying the secret itself.
+func (s *Server) Ref(kind string, user, id domain.ID) string {
+	sig := s.keys.Sign(kind, []byte(user.String()+id.String()))
+	return id.String() + "." + base64.RawURLEncoding.EncodeToString(sig)
+}
+
+func (s *Server) OpenRef(kind string, user domain.ID, ref string) (domain.ID, bool) {
+	raw, enc, _ := strings.Cut(ref, ".")
+	id, err := domain.ParseID(raw)
+	if err != nil {
+		return domain.NilID, false
+	}
+	sig, err := base64.RawURLEncoding.DecodeString(enc)
+	return id, err == nil && s.keys.Verify(kind, []byte(user.String()+id.String()), sig)
 }
 
 func (s *Server) RegistrationOpen() bool {

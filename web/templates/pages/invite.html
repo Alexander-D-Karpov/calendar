@@ -1,0 +1,33 @@
+{{template "base" .}}
+{{define "head-extra"}}<meta name="robots" content="noindex, nofollow">{{end}}
+{{define "main"}}
+<main class="invite">
+    <div>
+        <h1>{{.Data.Who}} shares a calendar with you</h1>
+        <p class="muted">{{if .Data.Gives}}You will see: {{.Data.Level}}. {{end}}Events you create together appear in both calendars, and each of you can accept or decline.</p>
+    </div>
+    {{if .Data.Own}}
+    <p>This is your own invite. Send the link to a friend.</p>
+    {{else if .Data.Friend}}
+    <p>You already share calendars.</p>
+    {{else if .User}}
+    <form method="post" class="form">
+        {{template "csrf" .}}
+        <fieldset class="field">
+            <legend>{{.Data.Who}} sees from you</legend>
+            {{template "levels" .}}
+        </fieldset>
+        <div class="actions">
+            <button type="submit" name="answer" value="yes" class="btn btn-primary">Accept</button>
+            <button type="submit" name="answer" value="no" class="btn">Decline</button>
+        </div>
+    </form>
+    {{else}}
+    <div class="form">
+        <a class="btn btn-primary btn-block" href="/login?next={{.Path}}">Sign in to accept</a>
+        {{if .RegistrationOpen}}<a class="btn btn-block" href="/register?next={{.Path}}">Create an account</a>{{end}}
+        <p class="hint">You choose what {{.Data.Who}} sees from you on the next step.</p>
+    </div>
+    {{end}}
+</main>
+{{end}}

@@ -1,10 +1,9 @@
 {{template "base" .}}
-{{define "head-extra"}}<script src="{{asset "js/push.js"}}" defer></script>{{end}}
 {{define "main"}}{{template "settings-main" .}}{{end}}
 {{define "content"}}
 <h1>Notifications</h1>
 {{if .Data.Enabled}}
-<section class="card" data-push data-key="{{.Data.PublicKey}}" data-csrf="{{.CSRF}}" data-action="/settings/notifications/subscribe">
+<section class="section" data-push data-key="{{.Data.PublicKey}}" data-action="/settings/notifications/subscribe">
     <p class="muted">Reminders for events and todos are delivered as system notifications to the devices you allow here.</p>
     <p class="form-error" role="alert" data-push-error hidden></p>
     <div class="actions-row">

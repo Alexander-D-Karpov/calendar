@@ -38,16 +38,16 @@ func New(site *web.Server, settings *service.Settings, g *google.OAuth, sync Con
 
 func (a *Pages) Routes(mux *http.ServeMux) {
 	h, user, fresh := a.site.Handle, a.site.RequireUser, a.site.RequireFresh
-	mux.Handle("GET /login", h(a.loginPage))
+	mux.Handle("GET /login", a.authForm(a.loginPage))
 	mux.Handle("POST /login", h(a.login))
-	mux.Handle("GET /register", h(a.registerPage))
+	mux.Handle("GET /register", a.authForm(a.registerPage))
 	mux.Handle("POST /register", h(a.register))
 	mux.Handle("POST /logout", h(a.logout, user))
 	mux.Handle("GET /verify", h(a.verifyPage))
 	mux.Handle("POST /verify/resend", h(a.resendVerify, user))
-	mux.Handle("GET /forgot", h(a.forgotPage))
+	mux.Handle("GET /forgot", a.authForm(a.forgotPage))
 	mux.Handle("POST /forgot", h(a.forgot))
-	mux.Handle("GET /reset", h(a.resetPage))
+	mux.Handle("GET /reset", a.authForm(a.resetPage))
 	mux.Handle("POST /reset", h(a.reset))
 	mux.Handle("GET /reauth", h(a.reauthPage, user))
 	mux.Handle("POST /reauth", h(a.reauth, user))
@@ -65,4 +65,17 @@ func (a *Pages) Routes(mux *http.ServeMux) {
 	mux.Handle("GET /settings/tokens", h(a.tokensPage, user))
 	mux.Handle("POST /settings/tokens", h(a.createToken, user, fresh))
 	mux.Handle("POST /settings/tokens/{id}/revoke", h(a.revokeToken, user))
+}
+
+// Load the form on the origin used by the CSRF check and Google callback.
+func (a *Pages) authForm(page http.HandlerFunc) http.Handler {
+	return a.site.Handle(func(w http.ResponseWriter, r *http.Request) {
+		if a.cfg.App.IsDevAlias(r.Host) {
+			target := *a.cfg.App.BaseURL
+			target.Path, target.RawQuery = r.URL.Path, r.URL.RawQuery
+			http.Redirect(w, r, target.String(), http.StatusFound)
+			return
+		}
+		page(w, r)
+	})
 }

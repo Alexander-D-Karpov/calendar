@@ -28,6 +28,7 @@ type Repo interface {
 	DropPushSubscription(ctx context.Context, id domain.ID) error
 	TouchPushSubscription(ctx context.Context, id domain.ID, at time.Time, ok bool) error
 	RemindableEvents(ctx context.Context, from, to time.Time, limit int) ([]domain.Event, error)
+	RemindableGuestEvents(ctx context.Context, from, to time.Time, limit int) ([]domain.Event, error)
 	RemindableTodos(ctx context.Context, from, to time.Time, limit int) ([]domain.Todo, error)
 	ClaimReminder(ctx context.Context, r domain.Reminder) (bool, error)
 	MarkReminderSent(ctx context.Context, r domain.Reminder, sent int) error
@@ -77,7 +78,11 @@ func (s *Service) Handle(ctx context.Context, _ jobs.Job) error {
 	if err != nil {
 		return err
 	}
-	for _, e := range events {
+	shared, err := s.repo.RemindableGuestEvents(ctx, from.Add(-time.Hour), to.Add(ahead), maxItems)
+	if err != nil {
+		return err
+	}
+	for _, e := range append(events, shared...) {
 		if err := s.event(ctx, r, e, from, to); err != nil {
 			return err
 		}
@@ -156,13 +161,42 @@ func (s *Service) deliver(ctx context.Context, r *run, rem domain.Reminder, msg 
 	if s.metrics != nil {
 		s.metrics.ReminderLag.Observe(s.clock.Now().Sub(rem.FireAt).Seconds())
 	}
-	if s.push == nil {
-		s.inPage(ctx, rem, msg)
-		return s.repo.MarkReminderSent(ctx, rem, 0)
-	}
-	subs, err := s.subscriptions(ctx, r, rem.OwnerID)
+	sent, err := s.send(ctx, r, rem.OwnerID, msg)
 	if err != nil {
 		return err
+	}
+	s.count(rem.Entity, "push", sent)
+	if sent == 0 {
+		s.inPage(ctx, rem.OwnerID, rem.Entity, msg)
+	}
+	return s.repo.MarkReminderSent(ctx, rem, sent)
+}
+
+// HandleNotice delivers a one-off message the same way a reminder goes out.
+func (s *Service) HandleNotice(ctx context.Context, j jobs.Job) error {
+	var n domain.Notice
+	if err := j.Decode(&n); err != nil {
+		return jobs.Permanent(err)
+	}
+	msg := push.Message{Title: n.Title, Body: n.Body, URL: n.URL, Tag: n.Tag}
+	r := &run{subs: map[domain.ID][]domain.PushSubscription{}}
+	sent, err := s.send(ctx, r, n.OwnerID, msg)
+	if err != nil {
+		return err
+	}
+	if sent == 0 {
+		s.inPage(ctx, n.OwnerID, domain.EntityFriend, msg)
+	}
+	return nil
+}
+
+func (s *Service) send(ctx context.Context, r *run, to domain.ID, msg push.Message) (int, error) {
+	if s.push == nil {
+		return 0, nil
+	}
+	subs, err := s.subscriptions(ctx, r, to)
+	if err != nil {
+		return 0, err
 	}
 	now := s.clock.Now().UTC()
 	sent := 0
@@ -182,24 +216,20 @@ func (s *Service) deliver(ctx context.Context, r *run, rem domain.Reminder, msg 
 			s.metrics.PushSent.WithLabelValues(metrics.Result(err)).Inc()
 		}
 	}
-	s.count(rem.Entity, "push", sent)
-	if sent == 0 {
-		s.inPage(ctx, rem, msg)
-	}
-	return s.repo.MarkReminderSent(ctx, rem, sent)
+	return sent, nil
 }
 
 // inPage is the fallback when no device took the push: an open tab shows it
 // instead, so a reminder is never silently dropped.
-func (s *Service) inPage(ctx context.Context, rem domain.Reminder, msg push.Message) {
+func (s *Service) inPage(ctx context.Context, to domain.ID, entity string, msg push.Message) {
 	err := s.repo.NotifyUser(ctx, domain.Notice{
-		OwnerID: rem.OwnerID, Title: msg.Title, Body: msg.Body, URL: msg.URL, Tag: msg.Tag,
+		OwnerID: to, Title: msg.Title, Body: msg.Body, URL: msg.URL, Tag: msg.Tag,
 	})
 	if err != nil {
 		s.logger.LogAttrs(ctx, slog.LevelWarn, "in-page reminder failed", slog.Any("err", err))
 		return
 	}
-	s.count(rem.Entity, "inpage", 1)
+	s.count(entity, "inpage", 1)
 }
 
 func (s *Service) count(entity, channel string, n int) {

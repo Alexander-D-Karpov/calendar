@@ -1,0 +1,69 @@
+{{define "week_list"}}
+<div class="week-list">
+    {{range .Days}}
+    <section class="week-day{{if .Today}} today{{end}}">
+        <a class="week-num"{{with .Href}} href="{{.}}"{{end}}>{{.Weekday}}<b>{{.Num}}</b></a>
+        <div class="week-items">
+            {{range .Main}}{{template "row_event" .}}{{end}}
+            {{with .Routine}}<div class="routine">{{range .}}<a class="routine-item"{{template "href" .}}><span class="ev-time">{{.TimeLabel}}</span>{{.DisplayTitle}}</a>{{end}}</div>{{end}}
+            {{with .NewHref}}<a class="add" href="{{.}}" data-dialog aria-label="New event"></a>{{end}}
+        </div>
+    </section>
+    {{end}}
+</div>
+{{end}}
+{{define "month_grid"}}
+<div class="month">
+    <div class="month-head">{{range .Weekdays}}<div>{{.}}</div>{{end}}</div>
+    {{range .Weeks}}
+    <div class="month-week {{.Class}}">
+        {{range .Days}}{{$label := .Label}}
+        <div class="month-day {{.Class}}{{if .Today}} today{{end}}{{if .Outside}} outside{{end}}">
+            {{with .NewHref}}<a class="month-add" href="{{.}}" data-dialog aria-label="New event on {{$label}}"></a>{{end}}
+            <a class="month-num"{{with .Href}} href="{{.}}"{{end}} aria-label="{{.Label}}">{{.Num}}</a>
+            <div class="month-items">
+                {{range .Items}}<a class="month-item hex-{{.Color}} {{.Tone}}{{if .Quiet}} quiet{{end}}{{if .Done}} done{{end}}"{{template "href" .}}><span class="ev-time">{{.TimeLabel}}</span> {{template "tick" .}}<span class="ev-title">{{.DisplayTitle}}</span></a>{{if not .Quiet}}<i class="hex-{{.Color}}"></i>{{end}}{{end}}
+                {{if .Hidden}}<a class="more-link"{{with .Href}} href="{{.}}"{{end}}>+{{.Hidden}} more</a>{{end}}
+            </div>
+        </div>
+        {{end}}
+        {{range .Bars}}{{template "bar" .}}{{end}}
+    </div>
+    {{end}}
+</div>
+{{end}}
+{{define "year_grid"}}
+<div class="year">
+    {{range .Months}}
+    <section class="mini">
+        <h2><a{{with .Href}} href="{{.}}"{{end}}>{{.Title}}</a></h2>
+        <div class="mini-grid">
+            {{range .Weekdays}}<span class="mini-wd">{{.}}</span>{{end}}
+            {{range .Days}}{{if .Outside}}<span></span>{{else}}<a class="mini-day {{.Class}}"{{with .Href}} href="{{.}}"{{end}} title="{{.Title}}">{{.Num}}</a>{{end}}{{end}}
+        </div>
+    </section>
+    {{end}}
+</div>
+{{end}}
+{{define "agenda_list"}}
+{{if .Days}}
+<ol class="agenda">
+    {{range .Days}}
+    <li class="agenda-day{{if .Today}} today{{end}}">
+        <a class="agenda-date"{{with .Href}} href="{{.}}"{{end}}>{{.Label}}</a>
+        <div class="week-items">{{range .Items}}{{template "row_event" .}}{{end}}</div>
+    </li>
+    {{end}}
+</ol>
+{{else}}
+<p class="empty">Nothing planned here.</p>
+{{end}}
+{{end}}
+{{define "period_views"}}
+{{with .Notice}}<p class="alert" role="alert">{{.}}</p>{{end}}
+{{with .Grid}}{{template "grid" .}}{{end}}
+{{with .List}}{{template "week_list" .}}{{end}}
+{{with .Month}}{{template "month_grid" .}}{{end}}
+{{with .Year}}{{template "year_grid" .}}{{end}}
+{{with .Agenda}}{{template "agenda_list" .}}{{end}}
+{{end}}

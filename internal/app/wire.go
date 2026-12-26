@@ -25,6 +25,7 @@ import (
 	webhealth "github.com/Alexander-D-Karpov/calendar/internal/web/health"
 	"github.com/Alexander-D-Karpov/calendar/internal/web/maintenance"
 	"github.com/Alexander-D-Karpov/calendar/internal/web/notifications"
+	"github.com/Alexander-D-Karpov/calendar/internal/web/people"
 	"github.com/Alexander-D-Karpov/calendar/internal/web/searchweb"
 	webshares "github.com/Alexander-D-Karpov/calendar/internal/web/shares"
 	"github.com/Alexander-D-Karpov/calendar/internal/web/timeline"
@@ -64,7 +65,7 @@ func (a *App) Handler() (http.Handler, error) {
 	mux.Handle("GET /readyz", webhealth.Readiness(a.Logger, 3*time.Second,
 		webhealth.Check{Name: "database", Run: func(ctx context.Context) error { return db.CheckSchema(ctx, a.Pool) }},
 	))
-	src := timeline.Source{Events: a.Events, Lists: a.TodoLists, Todos: a.Todos, Sleep: a.Store, Changes: a.Store}
+	src := timeline.Source{Events: a.Events, Lists: a.TodoLists, Todos: a.Todos, Sleep: a.Store, Changes: a.Store, Guests: a.Guests, Friends: a.Friends}
 	var connector account.Connector
 	if a.Sync != nil {
 		connector = a.Sync
@@ -72,6 +73,7 @@ func (a *App) Handler() (http.Handler, error) {
 	account.New(site, a.Settings, a.GoogleAuth, connector).Routes(mux)
 	calendarModule := webcal.New(webcal.Deps{
 		Site: site, Calendars: a.Calendars, Events: a.Events, Source: src, Hub: a.Hub, Store: a.Store, Undo: a.Undo,
+		Friends: a.Friends, Guests: a.Guests, Shares: a.Shares, Accounts: a.Store,
 	})
 	calendarModule.Routes(mux)
 	todosModule := webtodos.New(webtodos.Deps{
@@ -79,6 +81,9 @@ func (a *App) Handler() (http.Handler, error) {
 	})
 	todosModule.Routes(mux)
 	undoweb.New(undoweb.Deps{Site: site, Undo: a.Undo, Events: calendarModule, Todos: todosModule}).Routes(mux)
+	people.New(people.Deps{
+		Site: site, Friends: a.Friends, Calendars: a.Calendars, Mail: a.sendMail, Limiter: ratelimit.New(cfg.RateLimit.Share, a.Clock),
+	}).Routes(mux)
 	webshares.New(webshares.Deps{
 		Site:      site,
 		Shares:    a.Shares,
@@ -91,6 +96,8 @@ func (a *App) Handler() (http.Handler, error) {
 		Stamps:    a.Store,
 		Metrics:   a.Metrics,
 		Limiter:   ratelimit.New(cfg.RateLimit.Share, a.Clock),
+		Friends:   a.Friends,
+		Guests:    a.Guests,
 	}).Routes(mux)
 	transferweb.New(transferweb.Deps{
 		Site: site, Import: a.Import, Export: a.Export, Subs: a.Subs, Calendars: a.Calendars, Lists: a.TodoLists,
@@ -142,7 +149,7 @@ func (a *App) Handler() (http.Handler, error) {
 		a.Metrics.Middleware,
 		httpx.Logging(httpx.LogOptions{
 			Logger: a.Logger,
-			Redact: httpx.RedactPathSegment("/s/"),
+			Redact: httpx.RedactPathSegment("/s/", "/invite/"),
 			Skip:   isProbe,
 		}),
 		httpx.Recover(a.Logger),

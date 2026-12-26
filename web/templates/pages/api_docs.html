@@ -4,10 +4,10 @@
 <link rel="stylesheet" href="{{asset "css/api-docs.css"}}">
 {{end}}
 {{define "main"}}
-<main class="main main-wide">
+<main class="main wide-page">
     <header class="section-head">
         <h1>API documentation</h1>
-        <p class="muted"><a href="/api/openapi.yaml">openapi.yaml</a> · <a href="/api/openapi.json">openapi.json</a>{{if .User}} · <a href="/settings/tokens">API tokens</a>{{end}}</p>
+        <p class="muted"><a href="/api/openapi.yaml">openapi.yaml</a> <a href="/api/openapi.json">openapi.json</a>{{if .User}} <a href="/settings/tokens">API tokens</a>{{end}}</p>
     </header>
     {{if .User}}
     <p class="hint">You are signed in, so Try it out uses your session. To test a token instead, press Authorize and paste it.</p>

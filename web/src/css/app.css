@@ -1,0 +1,20 @@
+/* One sheet for every page. The order of the layers decides who wins, not the
+   order of the rules. Positions of events are in slots.css, outside any layer. */
+@layer base, components, pages;
+
+@import "./tokens.css" layer(base);
+@import "./base.css" layer(base);
+@import "./components/bar.css" layer(components);
+@import "./components/controls.css" layer(components);
+@import "./components/popover.css" layer(components);
+@import "./components/dialog.css" layer(components);
+@import "./components/picker.css" layer(components);
+@import "./components/list.css" layer(components);
+@import "./components/event.css" layer(components);
+@import "./components/grid.css" layer(components);
+@import "./pages/calendar.css" layer(pages);
+@import "./pages/settings.css" layer(pages);
+@import "./pages/todos.css" layer(pages);
+@import "./pages/search.css" layer(pages);
+@import "./pages/share.css" layer(pages);
+@import "./pages/plain.css" layer(pages);

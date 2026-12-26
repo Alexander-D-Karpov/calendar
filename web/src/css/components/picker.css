@@ -1,0 +1,150 @@
+/* Date and time fields after ts/picker.ts has upgraded them. */
+.pick {
+    display: inline-flex;
+    min-width: 0;
+}
+
+.pick input[size="5"] {
+    width: 66px;
+}
+
+.pick input[size="10"] {
+    width: 112px;
+}
+
+.field > .pick input,
+.row > .pick input {
+    width: 100%;
+}
+
+.field > .pick,
+.row > .pick {
+    display: flex;
+}
+
+.pick-pop {
+    position: fixed;
+    z-index: 40;
+    display: none;
+    background: var(--pop);
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    box-shadow: var(--shadow);
+}
+
+.pick-pop[data-open] {
+    display: block;
+}
+
+.pick-list {
+    width: 160px;
+    max-height: 240px;
+    margin: 0;
+    padding: 4px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    list-style: none;
+}
+
+.pick-opt {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 5px 8px;
+    border-radius: 4px;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+}
+
+.pick-opt:hover,
+.pick-opt.is-active {
+    background: var(--surface-2);
+}
+
+.pick-opt[aria-selected="true"] {
+    font-weight: 600;
+}
+
+.pick-cal {
+    width: 268px;
+    padding: 8px;
+}
+
+.pick-head,
+.pick-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.pick-head {
+    font-weight: 600;
+}
+
+.pick-foot {
+    padding-top: 8px;
+}
+
+.pick-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    text-align: center;
+}
+
+.pick-day {
+    height: 32px;
+    padding: 0;
+    font: inherit;
+    color: var(--fg);
+    background: none;
+    border: 0;
+    border-radius: var(--radius);
+    cursor: pointer;
+}
+
+.pick-day:hover {
+    background: var(--surface-2);
+}
+
+.pick-day.outside {
+    color: var(--muted);
+}
+
+.pick-day.today {
+    box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+
+.pick-day[aria-pressed="true"] {
+    color: var(--accent-fg);
+    background: var(--accent);
+}
+
+@media (max-width: 719px) {
+    .pick input[size="5"] {
+        width: 74px;
+    }
+
+    .pick input[size="10"] {
+        width: 124px;
+    }
+}
+
+@media (max-width: 30rem) {
+    .pick-pop {
+        inset: auto 0 0;
+        border-width: 1px 0 0;
+        border-radius: 12px 12px 0 0;
+    }
+
+    .pick-list,
+    .pick-cal {
+        width: auto;
+        max-height: 50dvh;
+    }
+
+    .pick-opt,
+    .pick-day {
+        min-height: 40px;
+        align-items: center;
+    }
+}

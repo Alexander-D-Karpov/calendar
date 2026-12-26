@@ -1,0 +1,38 @@
+{{template "base" .}}
+{{define "head-extra"}}<meta name="robots" content="noindex, nofollow">{{end}}
+{{define "content"}}<div class="narrow">{{template "request_form" .}}</div>{{end}}
+{{define "request_form"}}
+<form method="post" action="{{.Data.Action}}" class="form event-form" aria-label="{{.Title}}" data-event>
+    <div class="head">
+        <input class="title-input" name="title" type="text" maxlength="200" placeholder="New event" aria-label="Title" required autofocus autocomplete="off" value="{{.Form.Get "title"}}"{{if .Form.Err "title"}} aria-invalid="true"{{end}}>
+        {{template "closer" .}}
+    </div>
+    {{with .Form.Error}}<p class="form-error" role="alert">{{.}}</p>{{end}}
+    {{with .Form.Err "title"}}<p class="field-error">Title {{.}}</p>{{end}}
+    {{template "csrf" .}}
+    <input type="hidden" name="back" value="{{.Data.Back}}">
+    <input type="hidden" name="tz" value="{{.Data.TZ}}">
+    <div class="inline">
+        <input name="date" type="date" required aria-label="Date" value="{{.Form.Get "date"}}">
+        <span class="inline">
+            <input name="start_time" type="time" step="300" required aria-label="Starts" value="{{.Form.Get "start_time"}}">
+            <span>–</span>
+            <input name="end_time" type="time" step="300" required aria-label="Ends" value="{{.Form.Get "end_time"}}">
+        </span>
+    </div>
+    {{with .Form.Err "start"}}<p class="field-error">Start {{.}}</p>{{end}}
+    {{with .Form.Err "end"}}<p class="field-error">End {{.}}</p>{{end}}
+    {{if not .Data.SignedIn}}
+    <input name="name" type="text" maxlength="100" required autocomplete="name" placeholder="Your name" aria-label="Your name" value="{{.Form.Get "name"}}"{{if .Form.Err "name"}} aria-invalid="true"{{end}}>
+    {{with .Form.Err "name"}}<p class="field-error">Name {{.}}</p>{{end}}
+    <input name="email" type="email" maxlength="254" autocomplete="email" placeholder="Email, optional" aria-label="Email, optional" value="{{.Form.Get "email"}}"{{if .Form.Err "email"}} aria-invalid="true"{{end}}>
+    {{with .Form.Err "email"}}<p class="field-error">Email {{.}}</p>{{end}}
+    {{end}}
+    <textarea name="note" rows="2" maxlength="2000" placeholder="Note, optional" aria-label="Note, optional">{{.Form.Get "note"}}</textarea>
+    {{with .Form.Err "note"}}<p class="field-error">Note {{.}}</p>{{end}}
+    <div class="actions">
+        <button type="submit" class="btn btn-primary">Create</button>
+        {{if not .Fragment}}<a class="btn" href="{{.Data.Cancel}}">Cancel</a>{{end}}
+    </div>
+</form>
+{{end}}

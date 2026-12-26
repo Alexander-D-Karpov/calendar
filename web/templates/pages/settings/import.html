@@ -2,7 +2,7 @@
 {{define "main"}}{{template "settings-main" .}}{{end}}
 {{define "content"}}
 <h1>Import</h1>
-<section class="card">
+<section class="section">
     <p>Upload an .ics file from another calendar, a .csv exported from Google or Outlook, or a .yaml exported from here. Nothing is written until you review what was found.</p>
     <form method="post" action="/settings/import" class="form" enctype="multipart/form-data">
         <input type="hidden" name="csrf_token" value="{{.CSRF}}">
@@ -31,7 +31,7 @@
                 <td>{{$.Time .CreatedAt}}</td>
                 <td>
                     {{if eq .Status "previewed"}}<span class="badge">awaiting review</span>
-                    {{else if eq .Status "failed"}}<span class="badge badge-muted">failed</span>{{with .Error}}<div class="field-error small">{{.}}</div>{{end}}
+                    {{else if eq .Status "failed"}}<span class="badge">failed</span>{{with .Error}}<div class="field-error small">{{.}}</div>{{end}}
                     {{else}}{{.Counts}}{{end}}
                 </td>
                 <td class="actions"><a class="btn btn-small" href="/settings/import/{{.ID}}">Open</a></td>

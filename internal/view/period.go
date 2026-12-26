@@ -176,6 +176,27 @@ func DateRange(a, b time.Time) string {
 	return a.Format("2") + " – " + b.Format("2 January 2006")
 }
 
+// Short is Title for a toolbar: the days without the year, and the year.
+func (p Period) Short() (string, string) {
+	a, b := p.Start, p.End.AddDate(0, 0, -1)
+	switch p.Kind {
+	case Day:
+		return a.Format("Mon 2 Jan"), a.Format("2006")
+	case Month:
+		return p.Anchor.Format("January"), p.Anchor.Format("2006")
+	case Year:
+		return a.Format("2006"), ""
+	}
+	return ShortRange(a, b), b.Format("2006")
+}
+
+func ShortRange(a, b time.Time) string {
+	if a.Month() == b.Month() && a.Year() == b.Year() {
+		return a.Format("2") + "–" + b.Format("2 Jan")
+	}
+	return a.Format("2 Jan") + " – " + b.Format("2 Jan")
+}
+
 func (p Period) Origin() time.Time {
 	if p.Kind == Month {
 		return p.Anchor

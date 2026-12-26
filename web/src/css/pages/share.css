@@ -1,0 +1,81 @@
+/* Share links and invites. Heights as in internal/web/shares/public.go. */
+.share-bar {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    min-height: 53px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+}
+
+.share-bar form {
+    display: flex;
+    align-items: center;
+    margin: 0;
+}
+
+.share-bar .views {
+    background: var(--surface);
+}
+
+.zone {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.zone select {
+    width: auto;
+    max-width: 230px;
+}
+
+.own-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+    margin: 0;
+    padding: 8px 12px;
+    font-size: 13px;
+    line-height: 18px;
+    list-style: none;
+    border-bottom: 1px solid var(--border);
+}
+
+.own-list a {
+    font-weight: 600;
+    color: var(--fg);
+}
+
+.invite {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    gap: 20px;
+    width: calc(100% - 24px);
+    max-width: 480px;
+    margin: 32px auto 48px;
+}
+
+.invite h1 {
+    font-size: 20px;
+    line-height: 28px;
+}
+
+@media (max-width: 719px) {
+    .share-bar .grow,
+    .zone,
+    .share-bar .actions {
+        flex: 1 1 100%;
+    }
+
+    .zone select {
+        flex: 1;
+        max-width: none;
+    }
+
+    .share-bar .actions .btn {
+        flex: 1;
+    }
+}

@@ -17,7 +17,7 @@
 </form>
 {{end}}
 {{if .Data.Google}}
-{{if .Data.Password}}<p class="auth-or muted">or</p>{{end}}
+{{if .Data.Password}}<p class="auth-or">or</p>{{end}}
 <form method="post" action="/auth/google" class="form">
     <input type="hidden" name="csrf_token" value="{{.CSRF}}">
     <input type="hidden" name="intent" value="reauth">

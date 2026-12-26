@@ -18,6 +18,7 @@ type shareJSON struct {
 	TZMode         string     `json:"tz_mode"`
 	IncludeTodos   bool       `json:"include_todos"`
 	ShowSleep      bool       `json:"show_sleep"`
+	AllowEvents    bool       `json:"allow_events"`
 	Active         bool       `json:"active"`
 	AccessCount    int64      `json:"access_count"`
 	LastAccessedAt *time.Time `json:"last_accessed_at"`
@@ -46,6 +47,7 @@ func toShareJSON(s domain.Share, base string) shareJSON {
 		TZMode:         s.TZMode,
 		IncludeTodos:   s.IncludeTodos,
 		ShowSleep:      s.ShowSleep,
+		AllowEvents:    s.AllowEvents,
 		Active:         s.Active(),
 		AccessCount:    s.AccessCount,
 		LastAccessedAt: utcPtr(s.LastAccessedAt),

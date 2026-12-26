@@ -13,7 +13,7 @@ import (
 
 const shareColumns = `s.id, s.owner_id, s.name, s.token_hash, s.token_enc, s.view, s.period_date, s.detail,
 	s.include_todos, s.show_sleep, s.tz_mode, s.version, s.access_count, s.last_accessed_at, s.created_at,
-	s.updated_at, s.revoked_at,
+	s.updated_at, s.revoked_at, s.allow_events,
 	array(SELECT c.calendar_id FROM share_link_calendars c WHERE c.share_id = s.id ORDER BY c.calendar_id)`
 
 const (
@@ -21,11 +21,13 @@ const (
 	selectShareSQL  = `SELECT ` + shareColumns + ` FROM share_links s WHERE s.id = $1 AND s.owner_id = $2`
 	shareByHashSQL  = `SELECT ` + shareColumns + ` FROM share_links s JOIN users u ON u.id = s.owner_id
 		WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND u.disabled_at IS NULL`
+	shareByIDSQL = `SELECT ` + shareColumns + ` FROM share_links s JOIN users u ON u.id = s.owner_id
+		WHERE s.id = $1 AND s.revoked_at IS NULL AND u.disabled_at IS NULL`
 	countSharesSQL = `SELECT count(*) FROM share_links WHERE owner_id = $1`
 	insertShareSQL = `INSERT INTO share_links (id, owner_id, name, token_hash, token_enc, view, period_date, detail,
-		include_todos, show_sleep, tz_mode) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`
+		include_todos, show_sleep, tz_mode, allow_events) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`
 	updateShareSQL = `UPDATE share_links SET name = $3, token_hash = $4, token_enc = $5, detail = $6,
-		include_todos = $7, show_sleep = $8, tz_mode = $9, revoked_at = $10, version = version + 1, updated_at = now()
+		include_todos = $7, show_sleep = $8, tz_mode = $9, revoked_at = $10, allow_events = $11, version = version + 1, updated_at = now()
 		WHERE id = $1 AND owner_id = $2`
 	clearShareCalendarsSQL  = `DELETE FROM share_link_calendars WHERE share_id = $1`
 	insertShareCalendarsSQL = `INSERT INTO share_link_calendars (share_id, calendar_id, owner_id)
@@ -41,7 +43,7 @@ func scanShare(row pgx.Row) (domain.Share, error) {
 	)
 	err := row.Scan(&sh.ID, &sh.OwnerID, &sh.Name, &sh.TokenHash, &sh.TokenEnc, &sh.View, &period, &sh.Detail,
 		&sh.IncludeTodos, &sh.ShowSleep, &sh.TZMode, &version, &sh.AccessCount, &sh.LastAccessedAt, &sh.CreatedAt,
-		&sh.UpdatedAt, &sh.RevokedAt, &sh.Calendars)
+		&sh.UpdatedAt, &sh.RevokedAt, &sh.AllowEvents, &sh.Calendars)
 	if err != nil {
 		return domain.Share{}, err
 	}
@@ -77,11 +79,16 @@ func (s *Store) ShareByTokenHash(ctx context.Context, hash []byte) (domain.Share
 	return sh, mapErr(err)
 }
 
+func (s *Store) ActiveShare(ctx context.Context, id domain.ID) (domain.Share, error) {
+	sh, err := scanShare(s.pool.QueryRow(ctx, shareByIDSQL, id))
+	return sh, mapErr(err)
+}
+
 func (s *Store) CreateShare(ctx context.Context, sh domain.Share) (domain.Share, error) {
 	var out domain.Share
 	err := s.rawTx(ctx, func(tx pgx.Tx, q *sqlc.Queries) error {
 		_, err := tx.Exec(ctx, insertShareSQL, sh.ID, sh.OwnerID, sh.Name, sh.TokenHash, sh.TokenEnc, sh.View,
-			pgDate(sh.Period), sh.Detail, sh.IncludeTodos, sh.ShowSleep, sh.TZMode)
+			pgDate(sh.Period), sh.Detail, sh.IncludeTodos, sh.ShowSleep, sh.TZMode, sh.AllowEvents)
 		if err != nil {
 			return err
 		}
@@ -108,7 +115,7 @@ func (s *Store) UpdateShare(ctx context.Context, owner, id domain.ID, fn func(*d
 			return err
 		}
 		tag, err := tx.Exec(ctx, updateShareSQL, id, owner, sh.Name, sh.TokenHash, sh.TokenEnc, sh.Detail,
-			sh.IncludeTodos, sh.ShowSleep, sh.TZMode, sh.RevokedAt)
+			sh.IncludeTodos, sh.ShowSleep, sh.TZMode, sh.RevokedAt, sh.AllowEvents)
 		if err := affected(tag.RowsAffected(), err); err != nil {
 			return err
 		}

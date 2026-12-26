@@ -80,7 +80,7 @@ const (
 		VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING`
 
 	markReminderSQL = `UPDATE reminder_deliveries SET push_sent = $5
-		WHERE entity = $1 AND entity_id = $2 AND occurrence_at = $3 AND minutes_before = $4`
+		WHERE entity = $1 AND entity_id = $2 AND occurrence_at = $3 AND minutes_before = $4 AND owner_id = $6`
 )
 
 func (s *Store) RemindableEvents(ctx context.Context, from, to time.Time, limit int) ([]domain.Event, error) {
@@ -100,6 +100,6 @@ func (s *Store) ClaimReminder(ctx context.Context, r domain.Reminder) (bool, err
 }
 
 func (s *Store) MarkReminderSent(ctx context.Context, r domain.Reminder, sent int) error {
-	_, err := s.pool.Exec(ctx, markReminderSQL, r.Entity, r.EntityID, r.OccurrenceAt, int32(r.MinutesBefore), int32(sent))
+	_, err := s.pool.Exec(ctx, markReminderSQL, r.Entity, r.EntityID, r.OccurrenceAt, int32(r.MinutesBefore), int32(sent), r.OwnerID)
 	return mapErr(err)
 }

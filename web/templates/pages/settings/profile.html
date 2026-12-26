@@ -3,82 +3,66 @@
 {{define "content"}}
 <h1>Profile</h1>
 {{with .Form.Error}}<p class="form-error" role="alert">{{.}}</p>{{end}}
-<form method="post" action="/settings/profile" class="form card">
-    <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+<form method="post" action="/settings/profile">
+    {{template "csrf" .}}
     <div class="row">
-        <div class="field">
-            <label for="pf-name">Name</label>
-            <input id="pf-name" name="display_name" type="text" maxlength="100" autocomplete="name" value="{{.Form.Get "display_name"}}"{{if .Form.Err "display_name"}} aria-invalid="true"{{end}}>
-            {{with .Form.Err "display_name"}}<p class="field-error">{{.}}</p>{{end}}
-        </div>
-        <div class="field">
-            <label for="pf-email">Email</label>
-            <input id="pf-email" type="email" readonly value="{{.User.Email}}">
-        </div>
+        <label for="pf-name">Name</label>
+        <input id="pf-name" name="display_name" type="text" maxlength="100" autocomplete="name" value="{{.Form.Get "display_name"}}"{{if .Form.Err "display_name"}} aria-invalid="true"{{end}}>
+        {{with .Form.Err "display_name"}}<p class="field-error">{{.}}</p>{{end}}
     </div>
     <div class="row">
-        <div class="field">
-            <label for="pf-tz">Timezone</label>
-            {{$tz := .Form.Get "timezone"}}
-            {{if and (not $tz) .User}}{{$tz = .User.Timezone}}{{end}}
-            <select id="pf-tz" name="timezone" required{{if .Form.Err "timezone"}} aria-invalid="true"{{end}}>
-                {{range zones $tz}}<optgroup label="{{.Region}}">{{range .Zones}}<option value="{{.Name}}"{{if eq .Name $tz}} selected{{end}}>{{.Label}}</option>{{end}}</optgroup>{{end}}
-            </select>
-            {{with .Form.Err "timezone"}}<p class="field-error">{{.}}</p>{{else}}<p class="hint">New events use this zone unless you set another on the event.</p>{{end}}
-        </div>
-        <div class="field">
-            <label for="pf-week">Week starts on</label>
-            <select id="pf-week" name="week_start">
-                {{range .Data.WeekStarts}}<option value="{{.Value}}"{{if eq ($.Form.Get "week_start") .Value}} selected{{end}}>{{.Label}}</option>{{end}}
-            </select>
-            {{with .Form.Err "week_start"}}<p class="field-error">{{.}}</p>{{end}}
-        </div>
+        <label for="pf-email">Email</label>
+        <input id="pf-email" type="email" readonly value="{{.User.Email}}">
     </div>
     <div class="row">
-        <div class="field">
-            <label for="pf-clock">Clock</label>
-            <select id="pf-clock" name="time_format">
-                {{range .Data.TimeFormats}}<option value="{{.Value}}"{{if eq ($.Form.Get "time_format") .Value}} selected{{end}}>{{.Label}}</option>{{end}}
-            </select>
-            {{with .Form.Err "time_format"}}<p class="field-error">{{.}}</p>{{end}}
-        </div>
-        <div class="field">
-            <label for="pf-view">Start page</label>
-            <select id="pf-view" name="default_view">
-                {{range .Data.Views}}<option value="{{.Value}}"{{if eq ($.Form.Get "default_view") .Value}} selected{{end}}>{{.Label}}</option>{{end}}
-            </select>
-            {{with .Form.Err "default_view"}}<p class="field-error">{{.}}</p>{{end}}
-        </div>
+        <label for="pf-tz">Timezone<br><span class="hint">For new events, unless the event has its own</span></label>
+        {{$tz := .Form.Get "timezone"}}
+        {{if and (not $tz) .User}}{{$tz = .User.Timezone}}{{end}}
+        <select id="pf-tz" name="timezone" required{{if .Form.Err "timezone"}} aria-invalid="true"{{end}}>
+            {{range zones $tz}}<optgroup label="{{.Region}}">{{range .Zones}}<option value="{{.Name}}"{{if eq .Name $tz}} selected{{end}}>{{.Label}}</option>{{end}}</optgroup>{{end}}
+        </select>
+        {{with .Form.Err "timezone"}}<p class="field-error">{{.}}</p>{{end}}
     </div>
     <div class="row">
-        <div class="field">
-            <label for="pf-dedup">Duplicates</label>
-            <select id="pf-dedup" name="dedup_policy">
-                {{range .Data.Dedup}}<option value="{{.Value}}"{{if eq ($.Form.Get "dedup_policy") .Value}} selected{{end}}>{{.Label}}</option>{{end}}
-            </select>
-            {{with .Form.Err "dedup_policy"}}<p class="field-error">{{.}}</p>{{else}}<p class="hint">Applies after imports and syncs. Review them under <a href="/settings/duplicates">Duplicates</a>.</p>{{end}}
-        </div>
-        <div class="field">
-            <label for="pf-datereminder">Remind about all-day todos at</label>
-            <input id="pf-datereminder" name="date_only_reminder" type="time" value="{{.Form.Get "date_only_reminder"}}"{{if .Form.Err "date_only_reminder"}} aria-invalid="true"{{end}}>
-            {{with .Form.Err "date_only_reminder"}}<p class="field-error">{{.}}</p>{{else}}<p class="hint">Used when a todo has a date but no time.</p>{{end}}
-        </div>
+        <label for="pf-time_format">Clock</label>
+        <select id="pf-time_format" name="time_format"{{if .Form.Err "time_format"}} aria-invalid="true"{{end}}>{{range .Data.TimeFormats}}<option value="{{.Value}}"{{if eq ($.Form.Get "time_format") .Value}} selected{{end}}>{{.Label}}</option>{{end}}</select>
+        {{with .Form.Err "time_format"}}<p class="field-error">{{.}}</p>{{end}}
     </div>
-    <fieldset class="field">
-        <legend>Sleep</legend>
-        <label class="check"><input type="checkbox" name="sleep" value="1"{{if eq (.Form.Get "sleep") "1"}} checked{{end}}> Show sleep hours on day and week views</label>
-        <div class="checks-row">
+    <div class="row">
+        <label for="pf-week_start">Week starts on</label>
+        <select id="pf-week_start" name="week_start"{{if .Form.Err "week_start"}} aria-invalid="true"{{end}}>{{range .Data.WeekStarts}}<option value="{{.Value}}"{{if eq ($.Form.Get "week_start") .Value}} selected{{end}}>{{.Label}}</option>{{end}}</select>
+        {{with .Form.Err "week_start"}}<p class="field-error">{{.}}</p>{{end}}
+    </div>
+    <div class="row">
+        <label for="pf-default_view">Start page</label>
+        <select id="pf-default_view" name="default_view"{{if .Form.Err "default_view"}} aria-invalid="true"{{end}}>{{range .Data.Views}}<option value="{{.Value}}"{{if eq ($.Form.Get "default_view") .Value}} selected{{end}}>{{.Label}}</option>{{end}}</select>
+        {{with .Form.Err "default_view"}}<p class="field-error">{{.}}</p>{{end}}
+    </div>
+    <div class="row">
+        <label for="pf-datereminder">Remind about all-day todos at</label>
+        <input id="pf-datereminder" name="date_only_reminder" type="time" value="{{.Form.Get "date_only_reminder"}}"{{if .Form.Err "date_only_reminder"}} aria-invalid="true"{{end}}>
+        {{with .Form.Err "date_only_reminder"}}<p class="field-error">{{.}}</p>{{end}}
+    </div>
+    <div class="row">
+        <label for="pf-dedup_policy">Duplicates<br><span class="hint">Checked after every import and sync</span></label>
+        <select id="pf-dedup_policy" name="dedup_policy"{{if .Form.Err "dedup_policy"}} aria-invalid="true"{{end}}>{{range .Data.Dedup}}<option value="{{.Value}}"{{if eq ($.Form.Get "dedup_policy") .Value}} selected{{end}}>{{.Label}}</option>{{end}}</select>
+        {{with .Form.Err "dedup_policy"}}<p class="field-error">{{.}}</p>{{end}}
+    </div>
+    <div class="row top">
+        <label class="check top"><input type="checkbox" name="sleep" value="1"{{if eq (.Form.Get "sleep") "1"}} checked{{end}}><span>Sleep hours<span class="hint"><br>Shaded on day and week views, and folded away before you wake up</span></span></label>
+        <div class="field" data-show-when="sleep=1">
+        <div class="checks">
             <label class="check"><input type="radio" name="sleep_mode" value="daily"{{if eq (.Form.Get "sleep_mode") "daily"}} checked{{end}}> Same every day</label>
             <label class="check"><input type="radio" name="sleep_mode" value="custom"{{if eq (.Form.Get "sleep_mode") "custom"}} checked{{end}}> Different per day</label>
         </div>
-        <div class="when" data-show-when="sleep_mode=daily">
+        <div class="inline" data-show-when="sleep_mode=daily">
             <input name="sleep_start" type="time" step="300" aria-label="Sleep from" value="{{.Form.Get "sleep_start"}}">
             <span class="muted">to</span>
             <input name="sleep_end" type="time" step="300" aria-label="Sleep until" value="{{.Form.Get "sleep_end"}}">
         </div>
         <div class="sleep-days" data-show-when="sleep_mode=custom">
             {{range .Data.Days}}{{$n := .Weekday}}
-            <div class="when">
+            <div class="inline">
                 <label class="check sleep-day"><input type="checkbox" name="sleep_on_{{$n}}" value="1"{{if eq ($.Form.Get (printf "sleep_on_%d" $n)) "1"}} checked{{end}}> {{.Label}}</label>
                 <input name="sleep_start_{{$n}}" type="time" step="300" aria-label="{{.Label}} from" value="{{$.Form.Get (printf "sleep_start_%d" $n)}}">
                 <span class="muted">to</span>
@@ -87,7 +71,8 @@
             {{end}}
         </div>
         {{with .Form.Err "sleep"}}<p class="field-error">{{.}}</p>{{else}}<p class="hint">A window can cross midnight, like 23:30 to 07:30. Events can still be placed inside it.</p>{{end}}
-    </fieldset>
-    <div class="form-actions"><button type="submit" class="btn btn-primary">Save</button></div>
+        </div>
+    </div>
+    <div class="save"><button type="submit" class="btn btn-primary">Save</button></div>
 </form>
 {{end}}

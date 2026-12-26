@@ -1,0 +1,12 @@
+{{define "levels"}}
+<div class="levels" role="radiogroup">
+    {{range .Data.Levels}}
+    <label class="level">
+        <input type="radio" name="level" value="{{.Value}}"{{if eq ($.Form.Get "level") .Value}} checked{{end}}>
+        <b>{{.Label}}</b>
+        <span class="level-sample" aria-hidden="true">{{if eq .Value "busy"}}12:00 <b>Busy</b>{{else if eq .Value "titles"}}12:00 <b>Lunch with the team</b>{{else if eq .Value "full"}}12:00 <b>Lunch with the team</b><span>Place, guests, notes</span>{{end}}</span>
+    </label>
+    {{end}}
+</div>
+{{with .Form.Err "detail"}}<p class="field-error">{{.}}</p>{{end}}
+{{end}}

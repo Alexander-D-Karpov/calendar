@@ -1,0 +1,69 @@
+{{template "base" .}}
+{{define "head-extra"}}{{with .Data.Colors}}<link rel="stylesheet" href="{{colors .}}">{{end}}{{end}}
+{{define "main"}}{{template "settings-main" .}}{{end}}
+{{define "content"}}
+<header class="section-head">
+    <h1>People</h1>
+    <div class="actions">
+        {{with .Data.Compare}}<a class="btn" href="{{.}}">Compare calendars</a>{{end}}
+        <a class="btn btn-primary" href="/settings/people/invite" data-dialog>{{template "icon-plus"}}Invite</a>
+    </div>
+</header>
+{{range .Data.Incoming}}
+<form method="post" action="/settings/people/invites/{{.ID}}/accept" class="incoming">
+    <input type="hidden" name="csrf_token" value="{{$.CSRF}}">
+    <span class="avatar" aria-hidden="true">{{.Letter}}</span>
+    <div class="list-main"><div class="list-title">{{.Who}} invites you</div><div class="hint">You will see: {{.Level}}</div></div>
+    <label>Sees from you <select name="level">{{range $.Data.Levels}}<option value="{{.Value}}"{{if eq .Value "busy"}} selected{{end}}>{{.Label}}</option>{{end}}</select></label>
+    <div class="actions">
+        <button type="submit" class="btn btn-primary">Accept</button>
+        <button type="submit" class="btn" formaction="/settings/people/invites/{{.ID}}/decline">Decline</button>
+    </div>
+</form>
+{{end}}
+{{if .Data.Friends}}
+<div>
+    <div class="people-row names"><span>Friend</span><span>Sees from you</span><span>You see</span><span></span></div>
+    {{range .Data.Friends}}{{$f := .}}
+    <div class="people-row list-row-like">
+        <div class="person"><span class="avatar hex-{{.Hex}}" aria-hidden="true">{{.Letter}}</span><div><div class="list-title">{{.Name}}</div><div class="hint">{{.Email}}</div></div></div>
+        <form method="post" action="/settings/people/{{.ID}}/level" class="people-cell" data-autosubmit>
+            <input type="hidden" name="csrf_token" value="{{$.CSRF}}">
+            <span class="people-label">Sees from you</span>
+            <select name="level" aria-label="{{.Name}} sees from you">{{range $.Data.Levels}}<option value="{{.Value}}"{{if eq $f.Sees .Value}} selected{{end}}>{{.Label}}</option>{{end}}</select>
+            <button type="submit" class="btn btn-small" data-noscript>Save</button>
+        </form>
+        <div class="people-cell"><span class="people-label">You see</span>{{.Gives}}</div>
+        <div class="actions">
+            <a class="btn btn-bare" href="/people/{{.ID}}">Open</a>
+            <details class="pop" data-pop="friend">
+                <summary class="icon-btn" aria-label="More" title="More">{{template "icon-more"}}</summary>
+                <div class="pop-body">
+                    <a class="pop-item" href="/settings/people/{{.ID}}/edit" data-dialog>Choose calendars</a>
+                    <form method="post" action="/settings/people/{{.ID}}/remove" data-confirm="Remove {{.Name}}? You will stop seeing each other's calendars.">
+                        <input type="hidden" name="csrf_token" value="{{$.CSRF}}">
+                        <button type="submit" class="pop-item">Remove</button>
+                    </form>
+                </div>
+            </details>
+        </div>
+    </div>
+    {{end}}
+</div>
+{{else if not .Data.Sent}}
+<p class="muted">Invite a friend to see each other's calendars and create events together.</p>
+{{end}}
+{{with .Data.Sent}}
+<ul class="list">
+    {{range .}}
+    <li class="list-row">
+        <div class="list-main"><div>{{.Who}}</div><div class="hint">Waiting for an answer, will see: {{.Level}}</div></div>
+        <div class="actions">
+            {{with .URL}}<button type="button" class="btn" data-copy="{{.}}" hidden>Copy link</button><noscript><code>{{.}}</code></noscript>{{end}}
+            <form method="post" action="/settings/people/invites/{{.ID}}/cancel"><input type="hidden" name="csrf_token" value="{{$.CSRF}}"><button type="submit" class="btn btn-bare">Cancel invite</button></form>
+        </div>
+    </li>
+    {{end}}
+</ul>
+{{end}}
+{{end}}

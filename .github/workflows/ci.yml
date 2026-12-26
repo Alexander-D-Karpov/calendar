@@ -77,10 +77,12 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: ${{ env.GO_VERSION }}
-      - name: slots.css matches the generator
+      - name: The front end matches its sources
         run: |
-          make css
-          git diff --exit-code web/static/css/slots.css
+          make web
+          git diff --exit-code web/static/css web/static/js
+      - name: The scripts type check
+        run: make web-check
       - name: sqlc output matches migrations and queries
         run: |
           go install github.com/sqlc-dev/sqlc/cmd/sqlc@${{ env.SQLC_VERSION }}

@@ -1,23 +1,26 @@
 {{define "help"}}
 <dialog class="modal" id="help">
-    <div class="modal-body">
-        <header class="section-head">
-            <h2>Keyboard shortcuts</h2>
-        </header>
-        <table class="table">
-            <tbody>
-            <tr><td><kbd>d</kbd> <kbd>3</kbd> <kbd>w</kbd> <kbd>m</kbd> <kbd>y</kbd> <kbd>a</kbd></td><td>Switch view</td></tr>
-            <tr><td><kbd>t</kbd></td><td>Today</td></tr>
-            <tr><td><kbd>j</kbd> <kbd>k</kbd></td><td>Next and previous period</td></tr>
-            <tr><td><kbd>c</kbd></td><td>New event</td></tr>
-            <tr><td><kbd>/</kbd></td><td>Search everything</td></tr>
-            <tr><td><kbd>Ctrl</kbd> <kbd>F</kbd></td><td>Find on this page</td></tr>
-            <tr><td><kbd>Ctrl</kbd> <kbd>Z</kbd></td><td>Undo the last change</td></tr>
-            <tr><td><kbd>?</kbd></td><td>This list</td></tr>
-            <tr><td><kbd>Esc</kbd></td><td>Close</td></tr>
-            </tbody>
-        </table>
-        <form method="dialog"><button type="submit" class="btn">Close</button></form>
+    <div class="modal-body form">
+        <header class="head"><h1>Shortcuts</h1><form method="dialog"><button class="icon-btn" aria-label="Close">{{template "icon-close"}}</button></form></header>
+        <dl class="meta">
+            <dt><kbd>d</kbd> <kbd>3</kbd> <kbd>w</kbd> <kbd>m</kbd> <kbd>y</kbd> <kbd>a</kbd></dt><dd>Switch view</dd>
+            <dt><kbd>t</kbd></dt><dd>Today</dd>
+            <dt><kbd>j</kbd> <kbd>k</kbd></dt><dd>Next and previous period</dd>
+            <dt><kbd>c</kbd></dt><dd>New event</dd>
+            <dt><kbd>f</kbd></dt><dd>Friends beside your calendar</dd>
+            <dt><kbd>/</kbd></dt><dd>Add or find</dd>
+            <dt><kbd>Ctrl</kbd> <kbd>F</kbd></dt><dd>Find on this page</dd>
+            <dt><kbd>Ctrl</kbd> <kbd>Z</kbd></dt><dd>Undo the last change</dd>
+            <dt><kbd>?</kbd></dt><dd>This list</dd>
+        </dl>
     </div>
 </dialog>
 {{end}}
+{{define "form_head"}}
+<header class="head">
+    <h1>{{.Title}}</h1>
+    {{template "closer" .}}
+</header>
+{{end}}
+{{define "closer"}}{{if .Fragment}}<button type="button" class="icon-btn" data-close aria-label="Close">{{template "icon-close"}}</button>{{end}}{{end}}
+{{define "csrf"}}<input type="hidden" name="csrf_token" value="{{.CSRF}}">{{end}}

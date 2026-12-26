@@ -23,14 +23,55 @@ type Item struct {
 	Done         bool
 	Static       bool
 	ReadOnly     bool
+	Recurring    bool
+	Moment       bool // no duration: a point in time, not a span
+	Free         bool // does not take the person's time
+	Muted        bool
+	Pending      bool   // waits for the viewer's answer
+	From         string // who made it, when that is not the viewer
+	People       string // who else is in it
+	Link         string // where it opens, when not on the owner's own page
+	Also         []Swatch
 	ChecksDone   int
 	ChecksTotal  int
 	Start        time.Time
 	End          time.Time
 }
 
+// Swatch is one more calendar the same event is in.
+type Swatch struct {
+	Color string
+	Name  string
+}
+
+// Folk is the line under the title that says who the event is shared with.
+func (i Item) Folk() string {
+	if i.From != "" {
+		return "from " + i.From
+	}
+	return i.People
+}
+
+// Tone is the class that picks the colours: repeating events are tinted, a
+// one-off is solid, and an event without an answer is only an outline.
+func (i Item) Tone() string {
+	switch {
+	case i.Pending:
+		return "ev-ask"
+	case i.Muted:
+		return "ev-mute"
+	case i.Moment:
+		return "ev-moment"
+	case i.Recurring || i.Long() || i.Todo:
+		return "ev-tint"
+	}
+	return "ev-solid"
+}
+
 func (i Item) Href() string {
 	switch {
+	case i.Link != "":
+		return i.Link
 	case i.Static:
 		return ""
 	case i.Todo:
@@ -106,6 +147,27 @@ type Options struct {
 	Sleep     []domain.SleepWindow
 	Link      func(Kind, time.Time) string
 	NewLink   func(day time.Time, minute int, allDay bool) string
+
+	// Width and Height are the browser window in CSS pixels, as far as the
+	// server knows. Zero keeps the fixed lanes the preview image is drawn with.
+	Width, Height float64
+	Phone         bool
+	Night         bool // show the hours before waking up as well
+	NightHref     string
+	Extend        bool     // a week that does not fit runs on into the next one
+	Chrome        float64  // height the page takes around the grid
+	People        []Person // whose time is shown beside the viewer's
+	// Host is the calendar's own name when it is not the viewer's, as on a share
+	// link. Its events then keep their colours and the people step back.
+	Host string
+}
+
+// Person is somebody whose calendar is laid over the viewer's.
+type Person struct {
+	Name  string
+	Color string
+	Href  string
+	Items []Item
 }
 
 func (o Options) loc() *time.Location {
@@ -149,6 +211,14 @@ func TimeRange(a, b time.Time, o Options) string {
 		return o.clock(a)
 	}
 	return o.clock(a) + " – " + o.clock(b)
+}
+
+// span is TimeRange without the spaces, for narrow blocks.
+func (o Options) span(it Item) string {
+	if it.Moment || it.Start.Equal(it.End) {
+		return o.clock(it.Start)
+	}
+	return o.clock(it.Start) + "–" + o.clock(it.End)
 }
 
 func hourLabel(h int, clock24 bool) string {

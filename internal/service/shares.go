@@ -22,6 +22,7 @@ type ShareRepo interface {
 	CountShares(ctx context.Context, owner domain.ID) (int, error)
 	Share(ctx context.Context, owner, id domain.ID) (domain.Share, error)
 	ShareByTokenHash(ctx context.Context, hash []byte) (domain.Share, error)
+	ActiveShare(ctx context.Context, id domain.ID) (domain.Share, error)
 	CreateShare(ctx context.Context, s domain.Share) (domain.Share, error)
 	UpdateShare(ctx context.Context, owner, id domain.ID, fn func(*domain.Share) error) (domain.Share, error)
 	TouchShare(ctx context.Context, id domain.ID, at time.Time) error
@@ -149,6 +150,11 @@ func (s *Shares) Open(ctx context.Context, token string, count bool) (domain.Sha
 	return sh, nil
 }
 
+// ByID opens a share the viewer already proved to know the address of.
+func (s *Shares) ByID(ctx context.Context, id domain.ID) (domain.Share, error) {
+	return s.repo.ActiveShare(ctx, id)
+}
+
 func (s *Shares) apply(ctx context.Context, sh *domain.Share, p domain.SharePatch, isNew bool) error {
 	var v domain.ValidationError
 	if x, ok := p.Name.Value(&v, "name"); ok {
@@ -178,8 +184,11 @@ func (s *Shares) apply(ctx context.Context, sh *domain.Share, p domain.SharePatc
 	if x, ok := p.ShowSleep.Value(&v, "show_sleep"); ok {
 		sh.ShowSleep = x
 	}
+	if x, ok := p.AllowEvents.Value(&v, "allow_events"); ok {
+		sh.AllowEvents = x
+	}
 	if x, ok := p.Calendars.Value(&v, "calendars"); ok {
-		ids, known, err := s.calendarIDs(ctx, sh.OwnerID, x)
+		ids, known, err := calendarIDs(ctx, s.cals, sh.OwnerID, x)
 		if err != nil {
 			return err
 		}
@@ -196,8 +205,8 @@ func (s *Shares) apply(ctx context.Context, sh *domain.Share, p domain.SharePatc
 	return v.Err()
 }
 
-func (s *Shares) calendarIDs(ctx context.Context, owner domain.ID, raw []string) ([]domain.ID, bool, error) {
-	list, err := s.cals.ListCalendars(ctx, owner)
+func calendarIDs(ctx context.Context, cals CalendarRepo, owner domain.ID, raw []string) ([]domain.ID, bool, error) {
+	list, err := cals.ListCalendars(ctx, owner)
 	if err != nil {
 		return nil, false, err
 	}

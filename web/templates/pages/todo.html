@@ -1,14 +1,12 @@
 {{template "base" .}}
 {{define "head-extra"}}
-<link rel="stylesheet" href="{{asset "css/calendar.css"}}">
-<link rel="stylesheet" href="{{asset "css/todos.css"}}">
 <link rel="stylesheet" href="{{colors .Data.Colors}}">
 {{end}}
-{{define "content"}}
-<article class="event-detail todo-detail hex-{{.Data.Hex}}{{if .Data.Todo.Done}} done{{end}}">
-    <p><a href="{{.Data.Back}}">Back to {{.Data.List.Name}}</a>{{with .Data.Parent}} · Subtask of <a href="/todos/{{.ID}}">{{.Title}}</a>{{end}}</p>
-    <div class="todo-heading">
-        <form method="post" action="{{.Data.Self}}/toggle" class="tick-form">
+{{define "main"}}
+<main class="detail hex-{{.Data.Hex}}{{if .Data.Todo.Done}} done{{end}}">
+    <p><a href="{{.Data.Back}}">Back to {{.Data.List.Name}}</a>{{with .Data.Parent}}, subtask of <a href="/todos/{{.ID}}">{{.Title}}</a>{{end}}</p>
+    <div class="detail-title">
+        <form method="post" action="{{.Data.Self}}/toggle">
             <input type="hidden" name="csrf_token" value="{{.CSRF}}">
             <input type="hidden" name="back" value="{{.Data.Self}}">
             <button type="submit" class="tick" aria-pressed="{{.Data.Todo.Done}}" aria-label="{{if .Data.Todo.Done}}Reopen{{else}}Complete{{end}}"></button>
@@ -24,18 +22,18 @@
         {{with .Data.Todo.CompletedAt}}<dt>Completed</dt><dd>{{$.Time .}}</dd>{{end}}
     </dl>
     {{with .Data.Todo.Body}}<div class="prose">{{markdown .}}</div>{{end}}
-    <section class="todo-section">
+    <section class="section">
         <h2>Checklist{{with .Data.Progress}} <span class="muted">{{.}}</span>{{end}}</h2>
         {{with .Data.Todo.Checks}}
         <ul class="check-list">
             {{range .}}
             <li class="check-item{{if .Done}} done{{end}}">
-                <form method="post" action="{{$.Data.Self}}/checks/{{.ID}}/toggle" class="tick-form">
+                <form method="post" action="{{$.Data.Self}}/checks/{{.ID}}/toggle">
                     <input type="hidden" name="csrf_token" value="{{$.CSRF}}">
                     <button type="submit" class="tick" aria-pressed="{{.Done}}" aria-label="{{if .Done}}Uncheck{{else}}Check{{end}}: {{.Text}}"></button>
                 </form>
                 <span class="check-text">{{.Text}}</span>
-                <form method="post" action="{{$.Data.Self}}/checks/{{.ID}}/delete" class="tick-form">
+                <form method="post" action="{{$.Data.Self}}/checks/{{.ID}}/delete">
                     <input type="hidden" name="csrf_token" value="{{$.CSRF}}">
                     <button type="submit" class="btn-link small">Remove</button>
                 </form>
@@ -50,7 +48,7 @@
         </form>
     </section>
     {{if not .Data.Parent}}
-    <section class="todo-section">
+    <section class="section">
         <h2>Subtasks</h2>
         {{with .Data.Subtasks}}<ul class="todo-list">{{range .}}{{template "todo_item" .}}{{end}}</ul>{{end}}
         <form method="post" action="/todos" class="quick-form">
@@ -62,7 +60,7 @@
         </form>
     </section>
     {{end}}
-    <div class="event-actions">
+    <div class="actions">
         <a class="btn btn-primary" href="{{.Data.Self}}/edit" data-dialog>Edit</a>
         <form method="post" action="{{.Data.Self}}/delete" class="inline-form">
             <input type="hidden" name="csrf_token" value="{{.CSRF}}">
@@ -71,5 +69,5 @@
             <button type="submit" class="btn btn-danger">Delete</button>
         </form>
     </div>
-</article>
+</main>
 {{end}}

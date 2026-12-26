@@ -30,6 +30,7 @@ func (s *Store) Purge(ctx context.Context, c Cutoffs) (map[string]int64, error) 
 		{"idempotency_keys", "created_at < $1", c.Now.Add(-24 * time.Hour)},
 		{"undo_entries", "expires_at < $1 OR used_at IS NOT NULL", c.Now},
 		{"imports", "expires_at < $1", c.Now},
+		{"friend_invites", "expires_at < $1", c.Now},
 		{"events", "deleted_at < $1", c.Trash},
 		{"todos", "deleted_at < $1", c.Trash},
 		{"reminder_deliveries", "delivered_at < $1", c.Trash},

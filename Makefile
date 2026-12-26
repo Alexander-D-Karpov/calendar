@@ -9,7 +9,7 @@ SWAGGER_DIR := web/static/vendor/swagger-ui
 SWAGGER_UI_VERSION ?= $(shell cat $(SWAGGER_DIR)/VERSION 2>/dev/null || echo latest)
 
 .DEFAULT_GOAL := help
-.PHONY: help build run test test-integration vet sqlc css tidy vendor-swagger vendor-swagger-update docker clean
+.PHONY: help build run test test-integration vet sqlc css web web-watch web-check tidy vendor-swagger vendor-swagger-update docker clean
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  \033[36m%-22s\033[0m %s\n", $$1, $$2}'
@@ -35,6 +35,15 @@ sqlc: ## Generate database code
 
 css: ## Regenerate web/static/css/slots.css
 	go run ./internal/tools/gengrid
+
+web: css ## Bundle web/src into web/static
+	go run ./internal/tools/buildweb
+
+web-watch: ## Rebuild the bundle when a source changes
+	go run ./internal/tools/buildweb -watch
+
+web-check: ## Type check web/src/ts, needs Node
+	npx --yes -p typescript@5.9 tsc -p web/tsconfig.json
 
 tidy: ## Tidy go.mod
 	go mod tidy

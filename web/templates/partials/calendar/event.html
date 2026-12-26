@@ -1,0 +1,18 @@
+{{define "tick"}}{{if .Todo}}<span class="tick" role="checkbox" aria-checked="{{.Done}}" aria-label="Done"{{with .ToggleHref}} data-toggle="{{.}}"{{else}} aria-disabled="true"{{end}}></span> {{end}}{{end}}
+{{define "href"}}{{with .Href}} href="{{.}}"{{end}}{{if and .Href (not .Todo)}} data-dialog{{end}}{{end}}
+{{define "drag"}}{{with .MoveHref}} data-move="{{.}}"{{end}}{{with .Instance}} data-instance="{{.}}"{{end}}{{end}}
+{{define "event_block"}}
+<a class="ev {{.Tone}} {{.Class}}{{if .Inline}} one-line{{end}}{{if .Short}} short{{end}}{{if .Over}} over{{end}}{{if .Tentative}} tentative{{end}}{{if .Done}} done{{end}}{{if .Before}} before{{end}}{{if .After}} after{{end}}"{{template "href" .}}{{template "drag" .}} title="{{.Tip}}">
+    {{- if not .NoTime}}<span class="ev-time">{{.TimeLabel}}</span> {{end}}{{template "tick" .}}<span class="ev-title">{{.DisplayTitle}}</span>
+    {{- if .Names}}{{with .Folk}}<span class="ev-folk">{{.}}</span>{{else}}{{with .Location}}<span class="ev-folk">{{.}}</span>{{end}}{{end}}{{end}}
+    {{- with .Also}}<span class="also" aria-hidden="true">{{range .}}<i class="hex-{{.Color}}"></i>{{end}}</span>{{end}}
+    {{- if .MoveHref}}<span class="grip" data-grip="start" aria-hidden="true"></span><span class="grip" data-grip="end" aria-hidden="true"></span>{{end -}}
+</a>
+{{end}}
+{{define "event_point"}}
+<div class="point {{.Class}}">
+    {{range .Items}}<a class="point-item hex-{{.Color}}{{if .Done}} done{{end}}"{{template "href" .}}{{template "drag" .}} title="{{.TimeLabel}} {{.DisplayTitle}}"><span class="ev-time">{{.TimeLabel}}</span> {{template "tick" .}}<span class="ev-title">{{.DisplayTitle}}</span>{{with .Progress}} <span class="ev-time">{{.}}</span>{{end}}</a>{{end}}
+</div>
+{{end}}
+{{define "bar"}}<a class="bar-event {{.Tone}} {{.Class}}{{if .Tentative}} tentative{{end}}{{if .Done}} done{{end}}{{if .Before}} before{{end}}{{if .After}} after{{end}}"{{template "href" .}} title="{{.DisplayTitle}}">{{template "tick" .}}<span class="ev-title">{{.DisplayTitle}}</span></a>{{end}}
+{{define "row_event"}}<a class="row-event hex-{{.Color}} {{.Tone}}{{if .Done}} done{{end}}"{{template "href" .}}><span class="ev-time">{{with .TimeLabel}}{{.}}{{else}}All day{{end}}</span><span>{{template "tick" .}}<span class="ev-title">{{.DisplayTitle}}</span>{{with .Progress}} <span class="ev-time">{{.}}</span>{{end}}{{with .Location}} <span class="ev-time">{{.}}</span>{{end}}</span>{{with .Folk}}<span class="folk">{{.}}</span>{{end}}</a>{{end}}

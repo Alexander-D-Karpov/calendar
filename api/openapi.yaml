@@ -2139,6 +2139,7 @@ paths:
                     tz_mode: owner
                     include_todos: false
                     show_sleep: true
+                    allow_events: false
                     active: true
                     access_count: 12
                     last_accessed_at: "2026-09-12T08:14:02Z"
@@ -3125,9 +3126,9 @@ components:
   schemas:
     Share:
       type: object
-      description: A read-only link to one fixed period of the calendar.
+      description: A link to one fixed period of the calendar.
       additionalProperties: false
-      required: [id, name, url, view, period, calendars, detail, tz_mode, include_todos, show_sleep, active, access_count, last_accessed_at, created_at, updated_at]
+      required: [id, name, url, view, period, calendars, detail, tz_mode, include_todos, show_sleep, allow_events, active, access_count, last_accessed_at, created_at, updated_at]
       properties:
         id:
           type: string
@@ -3168,6 +3169,9 @@ components:
         show_sleep:
           type: boolean
           description: Whether the sleep band is drawn.
+        allow_events:
+          type: boolean
+          description: Whether anyone with the link can add an event for the owner to accept or decline.
         active:
           type: boolean
           description: Whether the address still works.
@@ -3226,6 +3230,9 @@ components:
         show_sleep:
           type: boolean
           description: Whether to draw the sleep band.
+        allow_events:
+          type: boolean
+          description: Whether anyone with the link can add an event for the owner to accept or decline.
     ShareList:
       type: object
       description: Share links of the account.
@@ -3249,7 +3256,7 @@ components:
           description: Position in the account's change log. Always increasing.
         entity:
           type: string
-          enum: [event, todo, calendar, list, settings, share]
+          enum: [event, todo, calendar, list, settings, share, friend]
           description: What changed.
         id:
           type: string

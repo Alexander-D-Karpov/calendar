@@ -5,15 +5,9 @@
 {{with .CSRF}}<meta name="csrf-token" content="{{.}}">{{end}}
 <title>{{if .Title}}{{.Title}} · {{end}}{{.Footer.AppName}}</title>
 <link rel="icon" href="{{asset "img/favicon.svg"}}" type="image/svg+xml">
-<link rel="stylesheet" href="{{asset "css/themes.css"}}">
-<link rel="stylesheet" href="{{asset "css/base.css"}}">
-<link rel="stylesheet" href="{{asset "css/layout.css"}}">
-<link rel="stylesheet" href="{{asset "css/buttons.css"}}">
-<link rel="stylesheet" href="{{asset "css/forms.css"}}">
-<link rel="stylesheet" href="{{asset "css/settings.css"}}">
-<link rel="stylesheet" href="{{asset "css/picker.css"}}">
+<link rel="preload" href="{{asset "fonts/Inter-Regular.woff2"}}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{asset "fonts/Inter-SemiBold.woff2"}}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{asset "css/app.css"}}">
 <script src="{{asset "js/app.js"}}" defer></script>
-<script src="{{asset "js/find.js"}}" defer></script>
-<script src="{{asset "js/picker.js"}}" defer></script>
 {{block "head-extra" .}}{{end}}
 {{end}}

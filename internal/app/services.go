@@ -42,6 +42,8 @@ type services struct {
 	TodoLists  *service.TodoLists
 	Todos      *service.Todos
 	Shares     *service.Shares
+	Friends    *service.Friends
+	Guests     *service.Guests
 	Hub        *realtime.Hub
 	Listener   *realtime.Listener
 	Notices    *realtime.Notices
@@ -128,6 +130,12 @@ func (a *App) initServices() error {
 			Host: c.Host, Port: c.Port, User: c.User, Password: c.Password, From: c.From, TLS: c.TLS,
 		}, a.Logger.With("component", "mail"), a.Metrics)
 	}
+	a.Friends = service.NewFriends(a.Store, a.Store, a.Store, a.Keys, a.Clock)
+	a.Guests = service.NewGuests(service.GuestsOptions{
+		Repo: a.Store, Events: a.Events, Friends: a.Friends, Users: a.Store, Clock: a.Clock,
+		Logger: a.Logger.With("component", "guests"), Notify: a.sendNotice, Mail: a.sendMail,
+		BaseURL: a.Config.App.Origin(),
+	})
 	a.Undo = undo.New(undo.Options{Repo: a.Store, Clock: a.Clock, Logger: a.Logger.With("component", "undo")})
 	a.Subs = subscription.New(subscription.Options{
 		Repo:            a.Store,

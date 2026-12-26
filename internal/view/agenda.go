@@ -39,6 +39,9 @@ func BuildAgenda(p Period, items []Item, o Options) *AgendaView {
 		if !it.AllDay {
 			label = TimeRange(it.Start, it.End, o)
 		}
+		if it.Moment {
+			label = o.clock(it.Start)
+		}
 		for d := first; !d.After(end); d = d.AddDate(0, 0, 1) {
 			by[d] = append(by[d], AgendaItem{Item: it, TimeLabel: label})
 		}

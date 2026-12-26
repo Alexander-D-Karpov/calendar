@@ -1,0 +1,55 @@
+/* The layout is computed on the server from the metrics of these two files,
+   see internal/view/measure.go. */
+@font-face {
+    font-family: Inter;
+    font-weight: 400;
+    font-display: swap;
+    src: url("/static/fonts/Inter-Regular.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: Inter;
+    font-weight: 600;
+    font-display: swap;
+    src: url("/static/fonts/Inter-SemiBold.woff2") format("woff2");
+}
+
+:root {
+    color-scheme: light dark;
+    --bg: light-dark(#fff, #16171a);
+    --surface: light-dark(#f5f6f8, #1e2024);
+    --surface-2: light-dark(#e9ebef, #2d3036);
+    --pop: light-dark(#fff, #25282d);
+    --off: light-dark(#f8f9fa, #1b1c20);
+    --border: light-dark(#dfe2e7, #2f3238);
+    --border-strong: light-dark(#b3b9c2, #4a4e56);
+    --fg: light-dark(#14161a, #f2f3f5);
+    --muted: light-dark(#535963, #b6bac1);
+    --accent: var(--fg);
+    --accent-fg: light-dark(#fff, #16171a);
+    --key: light-dark(#3355d1, #86a3ff);
+    --now: light-dark(#d3271a, #ff6b5e);
+    --ok: light-dark(#0b7a67, #4dd3b8);
+    --done: light-dark(#3f7d3a, #8fc98a);
+    --danger: light-dark(#b3261a, #ff8b80);
+    --hatch: light-dark(#d9dde3, #33363d);
+    --shadow: 0 8px 24px light-dark(rgb(20 22 26 / 0.18), rgb(0 0 0 / 0.4));
+    --radius: 6px;
+    --tap: 36px;
+    --font: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+:root[data-theme="light"] {
+    color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+}
+
+@media (max-width: 719px) {
+    :root {
+        --tap: 44px;
+    }
+}

@@ -1,6 +1,7 @@
 package calendar
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"net/http"
@@ -40,6 +41,36 @@ type eventView struct {
 	Editable  bool
 	EditHref  string
 	Back      string
+
+	Also    []string // other calendars holding the same event
+	From    string   // the organiser, when that is not the viewer
+	Guests  []guestRow
+	Request *domain.EventRequest
+	Answer  string // what the viewer said, when there is something to answer
+	Shared  bool
+}
+
+type guestRow struct {
+	Name   string
+	Status string
+}
+
+func (g guestRow) Label() string {
+	switch g.Status {
+	case domain.AnswerYes:
+		return "Accepted"
+	case domain.AnswerNo:
+		return "Declined"
+	}
+	return "No answer yet"
+}
+
+type personOption struct {
+	ID       string
+	Name     string
+	Hex      string
+	Selected bool
+	Link     bool // a share link, not a friend
 }
 
 type formView struct {
@@ -51,11 +82,18 @@ type formView struct {
 	Calendars []domain.Calendar
 	Repeats   []web.RepeatOption
 	Scopes    []scopeOption
+	Friends   []personOption
+	Colors    []string
+	Event     string
 }
 
 func (m *Module) showEvent(w http.ResponseWriter, r *http.Request) {
-	v, e, inst, ok := m.loadEvent(w, r, r.URL.Query().Get("instance"))
+	v, e, inst, ok := m.loadEvent(w, r, r.URL.Query().Get("instance"), true)
 	if !ok {
+		return
+	}
+	if e.OwnerID != v.User.ID {
+		m.showInvite(w, r, v, e, inst)
 		return
 	}
 	cal, err := m.cals.Get(r.Context(), v.User.ID, e.CalendarID)
@@ -85,7 +123,14 @@ func (m *Module) showEvent(w http.ResponseWriter, r *http.Request) {
 		Editable:  !cal.ReadOnly && !e.ReadOnly,
 		EditHref:  edit,
 		Back:      m.backLink(r, v, e),
+		Also:      m.twins(r, v, e, cal),
 	}
+	party, err := m.guests.Party(r.Context(), e)
+	if err != nil {
+		m.site.Fail(w, r, err)
+		return
+	}
+	ev.addParty(party)
 	title := e.Title
 	if title == "" {
 		title = "(no title)"
@@ -141,6 +186,9 @@ func (m *Module) newEvent(w http.ResponseWriter, r *http.Request) {
 			vals.Set("timezone", c.Timezone)
 		}
 	}
+	if with := q["with"]; len(with) > 0 {
+		vals["with"] = with
+	}
 	if q.Get("all_day") == "1" {
 		vals.Set("all_day", "1")
 		vals.Set("end_date", vals.Get("start_date"))
@@ -168,6 +216,7 @@ func (m *Module) createEvent(w http.ResponseWriter, r *http.Request) {
 	if f.Get("quick") == "1" {
 		parsed := quickadd.Parse(f.Get("title"), quickadd.Options{Now: v.Now, Loc: v.Loc, WeekStart: time.Weekday(v.User.WeekStart)})
 		if parsed.Matched {
+			f.Values.Del("title") // the parsed one has no date in it
 			f = f.Merge(quickEventValues(parsed, v))
 		}
 	}
@@ -177,6 +226,12 @@ func (m *Module) createEvent(w http.ResponseWriter, r *http.Request) {
 	var e domain.Event
 	if err == nil {
 		e, err = m.events.Create(r.Context(), v.User.ID, p)
+	}
+	if err == nil {
+		// Nobody else has seen the event yet, so a bad guest list takes it back.
+		if err = m.guests.Set(r.Context(), e, f.Values["with"]); err != nil {
+			_ = m.events.Delete(r.Context(), v.User.ID, e.ID, service.Edit{Scope: domain.ScopeAll})
+		}
 	}
 	if err != nil {
 		m.formFail(w, r, v, err, f, fv, "New event")
@@ -192,7 +247,7 @@ func (m *Module) createEvent(w http.ResponseWriter, r *http.Request) {
 }
 
 func (m *Module) editEvent(w http.ResponseWriter, r *http.Request) {
-	v, e, inst, ok := m.loadEvent(w, r, r.URL.Query().Get("instance"))
+	v, e, inst, ok := m.loadEvent(w, r, r.URL.Query().Get("instance"), false)
 	if !ok {
 		return
 	}
@@ -201,7 +256,16 @@ func (m *Module) editEvent(w http.ResponseWriter, r *http.Request) {
 	if len(scopes) > 0 {
 		vals.Set("scope", scopes[0].Value)
 	}
+	party, err := m.guests.Party(r.Context(), e)
+	if err != nil {
+		m.site.Fail(w, r, err)
+		return
+	}
+	for _, g := range party.Guests {
+		vals.Add("with", g.UserID.String())
+	}
 	fv := formView{
+		Event:    e.ID.String(),
 		Action:   "/events/" + e.ID.String() + "/edit",
 		Cancel:   eventHref(e, inst),
 		Back:     m.backLink(r, v, e),
@@ -238,6 +302,7 @@ func (m *Module) updateEvent(w http.ResponseWriter, r *http.Request) {
 	}
 	back := web.SafeNext(f.Get("back"))
 	fv := formView{
+		Event:    id.String(),
 		Action:   "/events/" + id.String() + "/edit",
 		Cancel:   back,
 		Back:     back,
@@ -250,6 +315,12 @@ func (m *Module) updateEvent(w http.ResponseWriter, r *http.Request) {
 	var e domain.Event
 	if err == nil {
 		e, err = m.events.Update(r.Context(), v.User.ID, id, p, service.Edit{Scope: scope, Instance: inst, IfMatch: f.Get("etag")})
+	}
+	if err == nil {
+		err = m.guests.Moved(r.Context(), cur, e)
+	}
+	if err == nil && f.Get("with_set") == "1" {
+		err = m.guests.Set(r.Context(), e, f.Values["with"])
 	}
 	if err != nil {
 		m.formFail(w, r, v, err, f, fv, "Edit event")
@@ -299,7 +370,7 @@ func (m *Module) deleteEvent(w http.ResponseWriter, r *http.Request) {
 	m.site.Finish(w, r, web.SafeNext(f.Get("back")))
 }
 
-func (m *Module) loadEvent(w http.ResponseWriter, r *http.Request, inst string) (web.Viewer, domain.Event, string, bool) {
+func (m *Module) loadEvent(w http.ResponseWriter, r *http.Request, inst string, guests bool) (web.Viewer, domain.Event, string, bool) {
 	id, err := domain.ParseID(r.PathValue("id"))
 	if err != nil {
 		m.site.Fail(w, r, domain.ErrNotFound)
@@ -311,6 +382,9 @@ func (m *Module) loadEvent(w http.ResponseWriter, r *http.Request, inst string) 
 		return web.Viewer{}, domain.Event{}, "", false
 	}
 	e, err := m.events.Get(r.Context(), v.User.ID, id)
+	if guests && errors.Is(err, domain.ErrNotFound) {
+		e, err = m.guests.Get(r.Context(), v.User.ID, id)
+	}
 	if err != nil {
 		m.site.Fail(w, r, err)
 		return web.Viewer{}, domain.Event{}, "", false
@@ -371,7 +445,10 @@ func (m *Module) moveEvent(w http.ResponseWriter, r *http.Request) {
 		m.site.Fail(w, r, err)
 		return
 	}
-	_, err = m.events.Update(r.Context(), v.User.ID, id, p, service.Edit{Scope: scope, Instance: inst, IfMatch: f.Get("etag")})
+	moved, err := m.events.Update(r.Context(), v.User.ID, id, p, service.Edit{Scope: scope, Instance: inst, IfMatch: f.Get("etag")})
+	if err == nil {
+		err = m.guests.Moved(r.Context(), cur, moved)
+	}
 	if err != nil {
 		msg := web.ErrorText(err)
 		if msg == "" {
@@ -406,6 +483,17 @@ func (m *Module) renderForm(w http.ResponseWriter, r *http.Request, v web.Viewer
 		if !c.ReadOnly {
 			fv.Calendars = append(fv.Calendars, c)
 		}
+	}
+	friends, err := m.friends.List(r.Context(), v.User.ID)
+	if err != nil {
+		m.site.Fail(w, r, err)
+		return
+	}
+	for i, fr := range friends {
+		o := personOption{ID: fr.ID.String(), Name: fr.Name, Hex: personColor(i)}
+		o.Selected = f.Has("with", o.ID)
+		fv.Friends = append(fv.Friends, o)
+		fv.Colors = append(fv.Colors, o.Hex)
 	}
 	fv.Repeats = web.RepeatOptions
 	p := v.Page("calendar", title, fv)

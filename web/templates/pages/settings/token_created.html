@@ -5,7 +5,7 @@
 <p>Copy the token now. It will not be shown again.</p>
 <div class="token-box">
     <input id="new-token" class="mono" type="text" readonly value="{{.Data.Token}}" aria-label="API token">
-    <button type="button" class="btn" data-copy="new-token" hidden>Copy</button>
+    <button type="button" class="btn" data-copy="{{.Data.Token}}" hidden>Copy</button>
 </div>
 <dl class="meta">
     <dt>Name</dt><dd>{{.Data.Info.Name}}</dd>

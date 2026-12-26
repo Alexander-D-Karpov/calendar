@@ -1,0 +1,306 @@
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 0 12px;
+    font: inherit;
+    font-weight: 600;
+    color: var(--fg);
+    text-decoration: none;
+    white-space: nowrap;
+    background: none;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    cursor: pointer;
+}
+
+.btn:hover {
+    background: var(--surface-2);
+}
+
+.btn:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.btn-primary,
+.btn-primary:hover {
+    color: var(--accent-fg);
+    background: var(--accent);
+    border-color: var(--accent);
+}
+
+.btn-danger {
+    color: var(--danger);
+}
+
+.btn-bare {
+    border-color: transparent;
+}
+
+.btn-small {
+    min-height: 28px;
+    padding: 0 10px;
+    font-size: 13px;
+}
+
+.btn-block {
+    width: 100%;
+    min-height: 40px;
+}
+
+.btn-link {
+    padding: 0;
+    font: inherit;
+    color: var(--key);
+    background: none;
+    border: 0;
+    cursor: pointer;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.actions form {
+    margin: 0;
+}
+
+input,
+textarea,
+select {
+    accent-color: var(--key);
+}
+
+input:where([type="text"], [type="email"], [type="password"], [type="date"], [type="time"], [type="number"], [type="url"], [type="search"], [type="file"]),
+textarea,
+select {
+    width: 100%;
+    min-width: 0;
+    min-height: 36px;
+    padding: 0 10px;
+    font: inherit;
+    color: var(--fg);
+    background: var(--bg);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+}
+
+textarea {
+    padding: 8px 10px;
+    resize: vertical;
+}
+
+select {
+    text-overflow: ellipsis;
+}
+
+input[type="file"] {
+    padding: 6px;
+}
+
+input[type="color"] {
+    width: 48px;
+    height: 36px;
+    padding: 3px;
+    background: none;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+}
+
+::placeholder {
+    color: var(--muted);
+    opacity: 1;
+}
+
+input[readonly] {
+    color: var(--muted);
+}
+
+[aria-invalid="true"] {
+    border-color: var(--danger) !important;
+}
+
+.check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 32px;
+    cursor: pointer;
+}
+
+.check input {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: var(--c, var(--key));
+}
+
+.check.top {
+    align-items: flex-start;
+    padding: 6px 0;
+}
+
+.check.top input {
+    margin-top: 2px;
+}
+
+.checks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 20px;
+}
+
+.checks.two {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin: 0;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.field > label:not(.check),
+.field > legend {
+    padding: 0;
+    font-weight: 600;
+}
+
+.field > legend {
+    margin-bottom: 2px;
+}
+
+.pair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 12px;
+}
+
+.inline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.inline input,
+.inline select {
+    flex: none;
+    width: auto;
+}
+
+.inline .grow {
+    flex: 1 1 140px;
+}
+
+.hint {
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--muted);
+}
+
+.field-error {
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--danger);
+}
+
+.form-error {
+    padding: 8px 12px;
+    color: var(--danger);
+    border: 1px solid var(--danger);
+    border-radius: var(--radius);
+}
+
+.more > summary {
+    width: fit-content;
+    color: var(--muted);
+    cursor: pointer;
+}
+
+.more[open] > summary {
+    margin-bottom: 12px;
+}
+
+/* A label on the left, a control on the right. */
+.row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 320px);
+    gap: 4px 24px;
+    align-items: center;
+    padding: 12px 0;
+    border-top: 1px solid var(--border);
+}
+
+.row > label {
+    font-weight: 600;
+}
+
+.row .hint {
+    font-weight: 400;
+}
+
+.row > .field-error {
+    grid-column: 2;
+}
+
+.row.top {
+    align-items: start;
+}
+
+@media (max-width: 719px) {
+    .row {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .row > .field-error {
+        grid-column: 1;
+    }
+
+    /* Safari zooms into any field with smaller text. */
+    input,
+    textarea,
+    select {
+        font-size: 16px !important;
+    }
+
+    .btn:not(.btn-small),
+    input:not([type="checkbox"], [type="radio"], [type="color"]),
+    select {
+        min-height: 40px !important;
+    }
+
+    .check {
+        min-height: 40px;
+    }
+
+    .check input {
+        width: 20px;
+        height: 20px;
+        min-height: 0 !important;
+    }
+
+    .footer select {
+        min-height: 0 !important;
+        font-size: 12px !important;
+    }
+}

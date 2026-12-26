@@ -1,6 +1,6 @@
 {{define "todo_item"}}
 <li class="todo-row hex-{{.Hex}}{{if .Todo.Done}} done{{end}}">
-    <form method="post" action="/todos/{{.Todo.ID}}/toggle" class="tick-form">
+    <form method="post" action="/todos/{{.Todo.ID}}/toggle">
         <input type="hidden" name="csrf_token" value="{{.CSRF}}">
         <input type="hidden" name="back" value="{{.Back}}">
         <button type="submit" class="tick" aria-pressed="{{.Todo.Done}}" aria-label="{{if .Todo.Done}}Reopen{{else}}Complete{{end}}: {{.Todo.Title}}"></button>

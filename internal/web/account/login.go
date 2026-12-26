@@ -25,7 +25,11 @@ func (a *Pages) loginPage(w http.ResponseWriter, r *http.Request) {
 		a.site.Redirect(w, r, next)
 		return
 	}
-	a.site.Render(w, r, http.StatusOK, "login", &web.Page{Title: "Sign in", Form: web.NewForm(url.Values{"next": {next}})})
+	a.site.Render(w, r, http.StatusOK, "login", loginData(web.NewForm(url.Values{"next": {next}})))
+}
+
+func loginData(f *web.Form) *web.Page {
+	return &web.Page{Title: "Sign in", Nav: "login", Form: f}
 }
 
 func (a *Pages) login(w http.ResponseWriter, r *http.Request) {
@@ -35,7 +39,7 @@ func (a *Pages) login(w http.ResponseWriter, r *http.Request) {
 	}
 	iss, err := a.auth.Login(r.Context(), f.Get("email"), r.PostForm.Get("password"), auth.MetaFrom(r))
 	if err != nil {
-		a.site.FormError(w, r, err, "login", &web.Page{Title: "Sign in", Form: f})
+		a.site.FormError(w, r, err, "login", loginData(f))
 		return
 	}
 	a.startSession(w, r, iss)
@@ -51,7 +55,8 @@ func (a *Pages) registerPage(w http.ResponseWriter, r *http.Request) {
 		a.site.Redirect(w, r, "/")
 		return
 	}
-	a.site.Render(w, r, http.StatusOK, "register", a.registerData(nil))
+	next := web.SafeNext(r.URL.Query().Get("next"))
+	a.site.Render(w, r, http.StatusOK, "register", a.registerData(web.NewForm(url.Values{"next": {next}})))
 }
 
 func (a *Pages) register(w http.ResponseWriter, r *http.Request) {
@@ -63,6 +68,7 @@ func (a *Pages) register(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	next := web.SafeNext(f.Get("next"))
 	pw := r.PostForm.Get("password")
 	if pw != r.PostForm.Get("password_confirm") {
 		f.Errors["password_confirm"] = "Passwords do not match."
@@ -82,7 +88,7 @@ func (a *Pages) register(w http.ResponseWriter, r *http.Request) {
 	}
 	if a.sendVerify(w, r, u) {
 		a.site.Flash(w, r, "ok", "Account created. Confirm your email to sign in.")
-		a.site.Redirect(w, r, "/login")
+		a.site.Redirect(w, r, "/login?"+url.Values{"next": {next}}.Encode())
 		return
 	}
 	iss, err := a.auth.StartSession(r.Context(), u, meta)
@@ -92,14 +98,14 @@ func (a *Pages) register(w http.ResponseWriter, r *http.Request) {
 	}
 	a.guard.SetSessionCookie(w, iss)
 	a.site.Flash(w, r, "ok", "Your account is ready.")
-	a.site.Redirect(w, r, "/")
+	a.site.Redirect(w, r, next)
 }
 
 func (a *Pages) registerData(f *web.Form) *web.Page {
 	if f == nil {
 		f = web.NewForm(nil)
 	}
-	return &web.Page{Title: "Create account", Form: f, Data: registerView{MinPassword: a.cfg.Security.PasswordMinLength}}
+	return &web.Page{Title: "Create account", Nav: "register", Form: f, Data: registerView{MinPassword: a.cfg.Security.PasswordMinLength}}
 }
 
 func (a *Pages) logout(w http.ResponseWriter, r *http.Request) {

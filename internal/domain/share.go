@@ -34,6 +34,7 @@ type Share struct {
 	Detail         string
 	IncludeTodos   bool
 	ShowSleep      bool
+	AllowEvents    bool
 	TZMode         string
 	Calendars      []ID
 	Version        int64
@@ -65,4 +66,5 @@ type SharePatch struct {
 	IncludeTodos Opt[bool]     `json:"include_todos"`
 	ShowSleep    Opt[bool]     `json:"show_sleep"`
 	TZMode       Opt[string]   `json:"tz_mode"`
+	AllowEvents  Opt[bool]     `json:"allow_events"`
 }

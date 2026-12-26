@@ -17,12 +17,12 @@ Go calendar and todo server, deployed at https://calendar.akarpov.ru.
 
 ## Generated, never hand-edited
 
-CI fails on drift in all three:
+CI fails on drift:
 
 | Artefact | Regenerate |
 | --- | --- |
 | `internal/db/sqlc` | `make sqlc` (sqlc v1.31.1) |
-| `web/static/css/slots.css` | `make css` |
+| `web/static/css`, `web/static/js` | `make web` |
 | `web/static/vendor/swagger-ui` | `make vendor-swagger` |
 
 `api/openapi.yaml` is held to the routes by tests: an undocumented endpoint, a
@@ -31,14 +31,45 @@ suite.
 
 ## CSS
 
-Stylesheets are per-page, not bundled. `head.html` loads themes, base, layout,
-buttons, forms, settings and picker; a page adds its own. A rule for a class
-used on a page that does not load its stylesheet silently does nothing — this
-has caused real bugs twice. Check which sheet a page loads before adding a rule.
+Sources are in `web/src/css`, one bundle for every page. The layers `base`,
+`components`, `pages` decide who wins, so a rule in `pages` beats a component
+whatever its selector. `slots.css` is outside the layers and only on pages with a
+calendar. There are no inline styles: the CSP forbids them and a test checks.
 
-Event blocks use container queries, not media queries: they shed the excerpt,
-location and time as the block gets shorter or narrower. Add to that cascade
-rather than introducing a breakpoint.
+`720px` is the one breakpoint. It is `phoneBelow` in `internal/web/viewport.go`,
+`PHONE` in `web/src/ts/dom.ts` and the media queries; change all three.
+
+## Front end
+
+`web/src/ts/app.ts` starts every module, and a module does nothing on a page
+without its markup. `enhance` runs a setup on the page and again on every
+fragment that arrives later. Changes go through `refresh` in `live.ts`, which
+swaps the `[data-live]` region and keeps the scroll position.
+
+## The calendar grid
+
+The server lays the grid out. `internal/view/place.go` measures titles with the
+same Inter files the browser uses and decides which events share a line, which
+lie on top of another and how wide a day has to be, so nothing is cut off. The
+script only reports the window size in the `vp` cookie. When a font size, a
+padding or a bar height changes in CSS, change its constant too: text in
+`internal/view/measure.go`, bars in `internal/web/calendar/people.go` and
+`internal/web/shares/public.go`.
+
+An event without duration is a `Moment`: a line at its minute, never inside
+another event. Repeating events are tinted, one-offs solid, unanswered dashed.
+Colours come from `view.ColorCSS`; bump `paletteVersion` when it changes.
+
+## Friends and shared events
+
+A friendship is two rows, one per direction, each with its own detail and
+calendars. A shared event belongs to whoever made it; everybody else is in
+`event_guests`. The trigger `events_guests_sync` resets the answers when the time
+changes, whichever code path wrote it. What a visitor adds through a share link
+is a tentative event of the owner plus a row in `event_requests`.
+
+`timeline.Source` is the only place that decides who sees what: `Friend` for
+friends, `public` for share links. Friends and guests are not in the JSON API.
 
 ## Deploying
 

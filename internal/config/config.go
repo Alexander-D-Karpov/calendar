@@ -92,6 +92,14 @@ func (a App) Origin() string {
 	return a.BaseURL.Scheme + "://" + a.BaseURL.Host
 }
 
+func (a App) IsDevAlias(host string) bool {
+	if !a.IsDevelopment() || a.BaseURL == nil || strings.EqualFold(host, a.BaseURL.Host) {
+		return false
+	}
+	u := url.URL{Host: host}
+	return u.Port() == a.BaseURL.Port() && isLoopbackHost(a.BaseURL.Hostname()) && isLoopbackHost(u.Hostname())
+}
+
 func (a App) URL(path string) string {
 	if !strings.HasPrefix(path, "/") {
 		path = "/" + path

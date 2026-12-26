@@ -1,0 +1,134 @@
+.todo-add {
+    position: relative;
+    margin: 0;
+}
+
+.todo-add > .icon {
+    position: absolute;
+    top: 13px;
+    left: 13px;
+    color: var(--muted);
+}
+
+.todo-add input[type="text"] {
+    min-height: 44px;
+    padding: 0 88px 0 42px;
+}
+
+.todo-add .btn {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+}
+
+.todo-add .hint {
+    padding-top: 6px;
+}
+
+.quick-form {
+    display: flex;
+    gap: 8px;
+    margin: 0;
+}
+
+.todo-list,
+.subtasks,
+.check-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.todo-row {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr);
+    gap: 2px 12px;
+    align-items: start;
+    padding: 10px 0;
+    border-top: 1px solid var(--border);
+}
+
+.todo-row form {
+    display: flex;
+    margin: 0;
+}
+
+.subtasks {
+    grid-column: 2;
+}
+
+.subtasks .todo-row {
+    padding: 6px 0;
+    border: 0;
+}
+
+.todo-title {
+    font-weight: 600;
+    color: var(--fg);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.todo-row.done > .todo-main .todo-title,
+.check-item.done .check-text {
+    font-weight: 400;
+    color: var(--muted);
+    text-decoration: line-through;
+}
+
+.todo-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 12px;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--muted);
+}
+
+.overdue,
+.prio-3 {
+    color: var(--danger);
+}
+
+.prio-2 {
+    color: var(--fg);
+}
+
+.detail {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 24px 16px 48px;
+}
+
+.detail-title {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.detail-title form {
+    display: flex;
+    margin: 6px 0 0;
+}
+
+.check-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 0;
+}
+
+.check-item form {
+    display: flex;
+    margin: 0;
+}
+
+.check-text {
+    flex: 1;
+    overflow-wrap: anywhere;
+}

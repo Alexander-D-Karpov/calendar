@@ -5,9 +5,16 @@ import (
 	"net/http"
 	"regexp"
 	"strings"
+
+	"github.com/Alexander-D-Karpov/calendar/internal/view"
 )
 
-const maxColors = 128
+const (
+	maxColors = 128
+	// The response is cached for a year, so a change to view.ColorCSS needs a
+	// new address to be seen.
+	paletteVersion = "2"
+)
 
 var hexPattern = regexp.MustCompile(`^[0-9a-f]{6}$`)
 
@@ -23,7 +30,7 @@ func colorsCSS(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "invalid color", http.StatusBadRequest)
 			return
 		}
-		b.WriteString(".hex-" + c + "{--c:#" + c + "}\n")
+		b.WriteString(view.ColorCSS(c))
 	}
 	h := w.Header()
 	h.Set("Content-Type", "text/css; charset=utf-8")
@@ -32,5 +39,5 @@ func colorsCSS(w http.ResponseWriter, r *http.Request) {
 }
 
 func colorsHref(colors []string) string {
-	return "/colors.css?c=" + strings.Join(colors, ",")
+	return "/colors.css?v=" + paletteVersion + "&c=" + strings.Join(colors, ",")
 }

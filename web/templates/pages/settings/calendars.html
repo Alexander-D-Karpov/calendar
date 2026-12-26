@@ -1,46 +1,45 @@
 {{template "base" .}}
-{{define "head-extra"}}
-<link rel="stylesheet" href="{{asset "css/calendar.css"}}">
-{{with .Data.Colors}}<link rel="stylesheet" href="{{colors .}}">{{end}}
-{{end}}
+{{define "head-extra"}}{{with .Data.Colors}}<link rel="stylesheet" href="{{colors .}}">{{end}}{{end}}
 {{define "main"}}{{template "settings-main" .}}{{end}}
 {{define "content"}}
 <header class="section-head">
     <h1>Calendars</h1>
-    <a class="btn btn-primary" href="/settings/calendars/new" data-dialog>New calendar</a>
+    <div class="actions">
+        <a class="btn" href="/settings/subscriptions">Add by link</a>
+        {{if .GoogleSync}}<a class="btn" href="/settings/google">Google</a>{{end}}
+        <a class="btn btn-primary" href="/settings/calendars/new" data-dialog>{{template "icon-plus"}}New calendar</a>
+    </div>
 </header>
-<div class="table-wrap">
-    <table class="table">
-        <thead>
-        <tr><th>Name</th><th>Timezone</th><th>Default reminders</th><th></th></tr>
-        </thead>
-        <tbody>
-        {{range .Data.Rows}}
-        <tr class="hex-{{.Hex}}">
-            <td>
-                <span class="swatch"></span> {{.Name}}
-                {{if .IsDefault}}<span class="badge">default</span>{{end}}
-                {{if .Hidden}}<span class="badge badge-muted">hidden</span>{{end}}
-                {{if .ReadOnly}}<span class="badge badge-muted">read only</span>{{end}}
-                {{with .Description}}<div class="muted small">{{.}}</div>{{end}}
-            </td>
-            <td>{{with .Timezone}}{{.}}{{else}}<span class="muted">account</span>{{end}}</td>
-            <td>{{with .Reminders}}{{.}}{{else}}<span class="muted">none</span>{{end}}</td>
-            <td class="actions">
-                <div class="actions-row">
-                    <a class="btn btn-small" href="/settings/calendars/{{.ID}}/edit" data-dialog>Edit</a>
-                    {{if not .IsDefault}}
-                    <form method="post" action="/settings/calendars/{{.ID}}/delete" data-confirm="Delete {{.Name}} and all of its events?">
-                        <input type="hidden" name="csrf_token" value="{{$.CSRF}}">
-                        <input type="hidden" name="etag" value="{{.ETag}}">
-                        <button type="submit" class="btn btn-small btn-danger">Delete</button>
-                    </form>
-                    {{end}}
-                </div>
-            </td>
-        </tr>
+{{range .Data.Groups}}
+<section class="section">
+    <header class="section-head">
+        <div><h2>{{.Name}}</h2>{{with .Detail}}<p class="hint">{{.}}</p>{{end}}</div>
+        {{with .Href}}<a class="btn" href="{{.}}">Set up</a>{{end}}
+    </header>
+    <ul class="list">
+        {{range .Rows}}
+        <li class="list-row hex-{{.Hex}}">
+            <span class="swatch" aria-hidden="true"></span>
+            <div class="list-main">
+                <span class="list-title">{{.Name}}</span>
+                {{if .IsDefault}}<span class="badge">new events go here</span>{{end}}
+                {{if .Hidden}}<span class="badge">hidden</span>{{end}}
+                {{if .ReadOnly}}<span class="badge">read only</span>{{end}}
+                <div class="hint">{{with .Description}}{{.}}. {{end}}{{with .Timezone}}{{.}}. {{end}}{{with .Reminders}}Reminds {{.}}{{else}}No reminders{{end}}</div>
+            </div>
+            <div class="actions">
+                <a class="btn" href="/settings/calendars/{{.ID}}/edit" data-dialog>Edit</a>
+                {{if not .IsDefault}}
+                <form method="post" action="/settings/calendars/{{.ID}}/delete" data-confirm="Delete {{.Name}} and all of its events?">
+                    <input type="hidden" name="csrf_token" value="{{$.CSRF}}">
+                    <input type="hidden" name="etag" value="{{.ETag}}">
+                    <button type="submit" class="btn btn-danger">Delete</button>
+                </form>
+                {{end}}
+            </div>
+        </li>
         {{end}}
-        </tbody>
-    </table>
-</div>
+    </ul>
+</section>
+{{end}}
 {{end}}

@@ -5,7 +5,12 @@ import (
 	"time"
 )
 
-const monthLanes = 4
+const (
+	monthLanes = 4
+	// monthItems is far above what a day holds in practice. It only stops a
+	// broken import from stretching the page.
+	monthItems = 30
+)
 
 type MonthView struct {
 	Weekdays []string
@@ -16,6 +21,11 @@ type MonthWeek struct {
 	Days []MonthDay
 	Bars []Bar
 	More []More
+	Rows int // rows taken by bars, when the days list their own events
+}
+
+func (w MonthWeek) Class() string {
+	return fmt.Sprintf("wk-%d", w.Rows)
 }
 
 type MonthDay struct {
@@ -27,6 +37,15 @@ type MonthDay struct {
 	Outside bool
 	Href    string
 	NewHref string
+	Items   []MonthItem
+	Hidden  int
+}
+
+// MonthItem is one event in a day of the month. Quiet ones are the daily routine.
+type MonthItem struct {
+	Item
+	TimeLabel string
+	Quiet     bool
 }
 
 func (d MonthDay) Class() string {
@@ -43,6 +62,10 @@ func BuildMonth(p Period, items []Item, o Options) *MonthView {
 	}
 	for w := 0; w+7 <= len(days); w += 7 {
 		week := days[w : w+7]
+		if o.Width > 0 {
+			m.Weeks = append(m.Weeks, fullWeek(p, week, items, o))
+			continue
+		}
 		var bars []Bar
 		for _, it := range items {
 			b, ok := toBar(it, week, loc)
@@ -71,6 +94,47 @@ func BuildMonth(p Period, items []Item, o Options) *MonthView {
 		m.Weeks = append(m.Weeks, mw)
 	}
 	return m
+}
+
+// fullWeek hides nothing: what spans days is a bar, the rest is listed in its day.
+func fullWeek(p Period, week []time.Time, items []Item, o Options) MonthWeek {
+	loc, today := o.loc(), o.today()
+	var bars []Bar
+	for _, it := range items {
+		if !it.Long() {
+			continue
+		}
+		if b, ok := toBar(it, week, loc); ok {
+			bars = append(bars, b)
+		}
+	}
+	mw := MonthWeek{}
+	mw.Bars, _ = layoutBars(bars, 7, MaxRows-1, 2)
+	for _, b := range mw.Bars {
+		mw.Rows = max(mw.Rows, b.Row-1)
+	}
+	routine := routineOf(week, items, loc)
+	for i, d := range week {
+		md := MonthDay{
+			Col: i + 1, Num: d.Day(), Date: d, Label: d.Format("2 January 2006"), Today: d.Equal(today),
+			Outside: d.Month() != p.Anchor.Month(), Href: o.link(Day, d), NewHref: o.newLink(d, 0, true),
+		}
+		for _, it := range sortedOn(d, items, loc) {
+			if it.Long() {
+				continue
+			}
+			if first, _ := it.dates(loc); !first.Equal(d) && !d.Equal(week[0]) {
+				continue
+			}
+			if len(md.Items) == monthItems {
+				md.Hidden++
+				continue
+			}
+			md.Items = append(md.Items, MonthItem{Item: it, TimeLabel: o.clock(it.Start), Quiet: it.Moment || routine[routineKey(it)]})
+		}
+		mw.Days = append(mw.Days, md)
+	}
+	return mw
 }
 
 type YearView struct {

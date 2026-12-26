@@ -1,0 +1,48 @@
+.search-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+}
+
+.search-form input {
+    flex: 1 1 260px;
+}
+
+.search-form select {
+    width: auto;
+}
+
+.search-help {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.hit {
+    display: grid;
+    grid-template-columns: 12px minmax(0, 1fr);
+    gap: 0 12px;
+    padding: 10px 0;
+    border-top: 1px solid var(--border);
+}
+
+.hit .swatch {
+    margin-top: 4px;
+}
+
+.hit > :not(.swatch) {
+    grid-column: 2;
+}
+
+.hit > a {
+    font-weight: 600;
+    color: var(--fg);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.hit.done > a {
+    color: var(--muted);
+    text-decoration: line-through;
+}

@@ -2,50 +2,61 @@
 {{define "main"}}{{template "settings-main" .}}{{end}}
 {{define "content"}}{{template "share_form" .}}{{end}}
 {{define "share_form"}}
-<form method="post" action="{{.Data.Action}}" class="form event-form">
-    <header class="form-head">
-        <h1>{{.Title}}</h1>
-        {{if .Fragment}}<button type="button" class="btn-link" data-close>Close</button>{{end}}
-    </header>
+<form method="post" action="{{.Data.Action}}" class="form">
+    {{template "form_head" .}}
     {{with .Form.Error}}<p class="form-error" role="alert">{{.}}</p>{{end}}
-    <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+    {{template "csrf" .}}
     {{with .Data.ETag}}<input type="hidden" name="etag" value="{{.}}">{{end}}
     {{with .Data.Back}}<input type="hidden" name="back" value="{{.}}">{{end}}
-    <input class="title-input" name="name" type="text" maxlength="100" required autofocus aria-label="Name" value="{{.Form.Get "name"}}"{{if .Form.Err "name"}} aria-invalid="true"{{end}}>
-    {{with .Form.Err "name"}}<p class="field-error">{{.}}</p>{{end}}
-    {{if .Data.IsNew}}
-    <div class="when">
-        <select name="view" aria-label="View">
-            {{range .Data.Views}}<option value="{{.Value}}"{{if eq ($.Form.Get "view") .Value}} selected{{end}}>{{.Label}}</option>{{end}}
-        </select>
-        <input name="period" type="date" required aria-label="Period" value="{{.Form.Get "period"}}">
+    {{with .Data.URL}}
+    <div class="token-box">
+        <input class="mono" type="text" readonly value="{{.}}" aria-label="Link address">
+        <button type="button" class="btn btn-primary" data-copy="{{.}}" hidden>Copy</button>
     </div>
-    {{with .Form.Err "view"}}<p class="field-error">{{.}}</p>{{end}}
-    {{with .Form.Err "period"}}<p class="field-error">{{.}}</p>{{end}}
-    {{else}}
-    <p class="muted">{{.Data.Summary}}. The period of a link is fixed.</p>
     {{end}}
+    <div class="field">
+        <label for="sh-name">Name</label>
+        <input id="sh-name" name="name" type="text" maxlength="100" required value="{{.Form.Get "name"}}"{{if .Form.Err "name"}} aria-invalid="true"{{end}}>
+        {{with .Form.Err "name"}}<p class="field-error">{{.}}</p>{{end}}
+    </div>
+    {{if .Data.IsNew}}
+    <div class="pair">
+        <div class="field">
+            <label for="sh-view">Shows a</label>
+            <select id="sh-view" name="view">{{range .Data.Views}}<option value="{{.Value}}"{{if eq ($.Form.Get "view") .Value}} selected{{end}}>{{.Label}}</option>{{end}}</select>
+            {{with .Form.Err "view"}}<p class="field-error">{{.}}</p>{{end}}
+        </div>
+        <div class="field">
+            <label for="sh-period">With the day</label>
+            <input id="sh-period" name="period" type="date" required value="{{.Form.Get "period"}}">
+            {{with .Form.Err "period"}}<p class="field-error">{{.}}</p>{{end}}
+        </div>
+    </div>
+    {{else}}
+    <p class="hint">{{.Data.Summary}}. The period of a link is fixed.</p>
+    {{end}}
+    <div class="pair">
+        <div class="field">
+            <label for="sh-detail">People see</label>
+            <select id="sh-detail" name="detail">{{range .Data.Details}}<option value="{{.Value}}"{{if eq ($.Form.Get "detail") .Value}} selected{{end}}>{{.Label}}</option>{{end}}</select>
+        </div>
+        <div class="field">
+            <label for="sh-tz">Timezone of</label>
+            <select id="sh-tz" name="tz_mode">{{range .Data.TZModes}}<option value="{{.Value}}"{{if eq ($.Form.Get "tz_mode") .Value}} selected{{end}}>{{.Label}}</option>{{end}}</select>
+        </div>
+    </div>
+    <label class="check top"><input type="checkbox" name="allow" value="1"{{if eq (.Form.Get "allow") "1"}} checked{{end}}><span><b>Let people add events</b><span class="hint"> They appear in your calendar at once, and you accept or decline. People leave a name; email is optional.</span></span></label>
     <fieldset class="field">
         <legend>Calendars</legend>
-        <div class="checks-row">
+        <div class="checks two">
             {{range .Data.Calendars}}<label class="check"><input type="checkbox" name="cal" value="{{.ID}}"{{if .Checked}} checked{{end}}> {{.Name}}</label>{{end}}
+            <label class="check"><input type="checkbox" name="todos" value="1"{{if eq (.Form.Get "todos") "1"}} checked{{end}}> Todos</label>
+            <label class="check"><input type="checkbox" name="sleep" value="1"{{if eq (.Form.Get "sleep") "1"}} checked{{end}}> Sleep hours</label>
         </div>
         {{with .Form.Err "calendars"}}<p class="field-error">{{.}}</p>{{end}}
     </fieldset>
-    <div class="when">
-        <select name="detail" aria-label="Detail">
-            {{range .Data.Details}}<option value="{{.Value}}"{{if eq ($.Form.Get "detail") .Value}} selected{{end}}>{{.Label}}</option>{{end}}
-        </select>
-        <select name="tz_mode" aria-label="Timezone">
-            {{range .Data.TZModes}}<option value="{{.Value}}"{{if eq ($.Form.Get "tz_mode") .Value}} selected{{end}}>{{.Label}}</option>{{end}}
-        </select>
-    </div>
-    <div class="checks-row">
-        <label class="check"><input type="checkbox" name="todos" value="1"{{if eq (.Form.Get "todos") "1"}} checked{{end}}> Include todos</label>
-        <label class="check"><input type="checkbox" name="sleep" value="1"{{if eq (.Form.Get "sleep") "1"}} checked{{end}}> Show sleep hours</label>
-    </div>
-    <div class="form-actions">
-        <button type="submit" class="btn btn-primary">Save</button>
+    <div class="actions">
+        <button type="submit" class="btn btn-primary">{{if .Data.IsNew}}Create link{{else}}Save{{end}}</button>
         <a class="btn" href="{{.Data.Cancel}}" data-close>Cancel</a>
     </div>
 </form>

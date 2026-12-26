@@ -1,0 +1,129 @@
+.main {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 24px 16px 48px;
+}
+
+
+.wide-page {
+    max-width: 1200px;
+}
+
+.auth {
+    --accent: var(--key);
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    justify-content: center;
+    width: calc(100% - 32px);
+    max-width: 410px;
+    margin: 0 auto;
+    padding: 24px 0 clamp(24px, 10vh, 112px);
+}
+
+.auth-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: clamp(16px, 5vw, 24px);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+.auth h1 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 4px;
+    font-size: 20px;
+    line-height: 28px;
+    overflow-wrap: anywhere;
+}
+
+.auth h1 .icon {
+    width: 24px;
+    height: 24px;
+    color: var(--key);
+}
+
+.auth .field input,
+.auth .btn-block {
+    height: max(40px, var(--tap));
+}
+
+.auth .field input:focus-visible {
+    border-color: var(--key);
+    outline: 3px solid color-mix(in srgb, var(--key) 18%, transparent);
+    outline-offset: 0;
+}
+
+.auth .btn-primary:enabled:hover {
+    --accent: color-mix(in srgb, var(--key) 88%, var(--fg));
+}
+
+.auth-footer {
+    padding-top: 16px;
+    text-align: center;
+    border-top: 1px solid var(--border);
+}
+
+.auth-or {
+    text-align: center;
+    color: var(--muted);
+}
+
+.login-password {
+    flex-flow: row wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    column-gap: 8px;
+}
+
+/* Keep the password next in the tab order after the email. */
+.login-password input {
+    order: 1;
+}
+
+@media (max-width: 719px) {
+    .auth {
+        padding: 16px 0;
+    }
+}
+
+.error-code {
+    font-size: 48px;
+    font-weight: 600;
+    line-height: 56px;
+    color: var(--muted);
+}
+
+.doc {
+    flex: 1 0 auto;
+    width: calc(100% - 32px);
+    max-width: 660px;
+    margin: 0 auto;
+    padding: 32px 0 64px;
+    font-size: 15px;
+    line-height: 24px;
+}
+
+.doc h2 {
+    margin: 28px 0 6px;
+}
+
+.doc p + p,
+.doc h1 + p {
+    margin-top: 10px;
+}
+
+.narrow {
+    width: 100%;
+    max-width: 480px;
+    margin: 0 auto;
+}

@@ -2,8 +2,8 @@
 {{define "main"}}{{template "settings-main" .}}{{end}}
 {{define "content"}}
 <h1>Subscriptions</h1>
-<p class="muted">Follow a calendar published elsewhere. It appears as a read-only calendar here and refreshes on its own.</p>
-<section class="card">
+<p class="muted">Follow a calendar published elsewhere. It is read-only here and refreshes on its own.</p>
+<section class="section">
     <h2>Add</h2>
     {{with .Form.Error}}<p class="form-error" role="alert">{{.}}</p>{{end}}
     <form method="post" action="/settings/subscriptions" class="form">
@@ -13,7 +13,7 @@
             <input id="sub-url" name="url" type="text" inputmode="url" spellcheck="false" required placeholder="https://example.com/calendar.ics" value="{{.Form.Get "url"}}"{{if .Form.Err "url"}} aria-invalid="true"{{end}}>
             {{with .Form.Err "url"}}<p class="field-error">{{.}}</p>{{else}}<p class="hint">An http, https or webcal link to an .ics file.</p>{{end}}
         </div>
-        <div class="row">
+        <div class="pair">
             <div class="field">
                 <label for="sub-name">Name</label>
                 <input id="sub-name" name="name" type="text" maxlength="100" placeholder="the site name" value="{{.Form.Get "name"}}">
@@ -40,8 +40,8 @@
             <td class="mono small">{{with .URL}}{{.}}{{else}}{{.Host}}{{end}}</td>
             <td>{{.Interval}}</td>
             <td>
-                {{if eq .Status "error"}}<span class="badge badge-muted">failing</span>
-                {{else if eq .Status "paused"}}<span class="badge badge-muted">paused</span>
+                {{if eq .Status "error"}}<span class="badge">failing</span>
+                {{else if eq .Status "paused"}}<span class="badge">paused</span>
                 {{else}}{{with .LastOKAt}}Updated {{$.Time .}}{{else}}<span class="muted">waiting</span>{{end}}{{end}}
                 {{with .LastError}}<div class="field-error small">{{.}}</div>{{end}}
             </td>

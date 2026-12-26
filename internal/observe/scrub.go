@@ -11,7 +11,7 @@ import (
 var (
 	userinfoPattern = regexp.MustCompile(`((?:https?|wss?|webcal|postgres(?:ql)?|socks5h?)://)[^\s/@"'<>]+@`)
 	queryPattern    = regexp.MustCompile(`((?:https?|wss?|webcal)://[^\s"'<>?#]+)\?[^\s"'<>#]*`)
-	sharePattern    = regexp.MustCompile(`/s/[A-Za-z0-9_-]{8,}`)
+	sharePattern    = regexp.MustCompile(`/(s|invite)/[A-Za-z0-9_-]{8,}`)
 	apiTokenPattern = regexp.MustCompile(`\bcal_[A-Za-z0-9]+_[A-Za-z0-9_-]+`)
 	authPattern     = regexp.MustCompile(`(?i)\b(bearer|basic)\s+[A-Za-z0-9._~+/=-]+`)
 )
@@ -35,7 +35,7 @@ func ScrubString(s string) string {
 	}
 	s = userinfoPattern.ReplaceAllString(s, "${1}[redacted]@")
 	s = queryPattern.ReplaceAllString(s, "${1}?[redacted]")
-	s = sharePattern.ReplaceAllString(s, "/s/:redacted")
+	s = sharePattern.ReplaceAllString(s, "/$1/:redacted")
 	s = apiTokenPattern.ReplaceAllString(s, "cal_[redacted]")
 	return authPattern.ReplaceAllString(s, "$1 [redacted]")
 }

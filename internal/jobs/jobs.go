@@ -21,6 +21,8 @@ const (
 	KindDedupScan    = "dedup_scan"
 	KindDedupSweep   = "dedup_sweep"
 	KindOGEvict      = "og_evict"
+	KindNotice       = "notice"
+	KindMail         = "mail"
 
 	defaultMaxAttempts = 10
 )

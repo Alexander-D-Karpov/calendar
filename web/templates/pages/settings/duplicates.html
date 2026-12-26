@@ -19,13 +19,12 @@
 {{with .Data.Pairs}}
 <ul class="pair-list">
     {{range .}}
-    <li class="card pair">
+    <li class="dup">
         <p class="muted small">
             {{if eq .Reason "uid"}}Same identifier{{else if eq .Reason "fingerprint"}}Same title, time and place{{else}}Similar title at a similar time{{end}}
-            · {{if eq .Entity "event"}}events{{else}}todos{{end}}
-            {{if not .Pending}}· {{if eq .Status "merged"}}merged{{else if eq .Status "deleted"}}one deleted{{else}}both kept{{end}}{{end}}
+            ({{if eq .Entity "event"}}events{{else}}todos{{end}}){{if not .Pending}}, {{if eq .Status "merged"}}merged{{else if eq .Status "deleted"}}one deleted{{else}}both kept{{end}}{{end}}
         </p>
-        <div class="pair-grid">
+        <div class="dup-sides">
             {{template "pair_side" .A}}
             {{template "pair_side" .B}}
         </div>
@@ -47,9 +46,9 @@
 {{end}}
 {{end}}
 {{define "pair_side"}}
-<div class="pair-side">
+<div class="dup-side">
     <strong>{{with .Title}}{{.}}{{else}}(no title){{end}}</strong>
-    <div class="muted small">{{.When}}{{with .Location}} · {{.}}{{end}}</div>
+    <div class="muted small">{{.When}}{{with .Location}}, {{.}}{{end}}</div>
     {{with .Body}}<p class="small">{{.}}</p>{{end}}
     {{with .Extra}}<div class="muted small">{{range .}}{{.}} {{end}}</div>{{end}}
 </div>

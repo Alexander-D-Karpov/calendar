@@ -1,0 +1,17 @@
+{{template "base" .}}
+{{define "head-extra"}}<meta name="robots" content="noindex, nofollow">{{end}}
+{{define "content"}}<div class="narrow"><p><a href="{{.Data.Back}}">Back to calendar</a></p>{{template "own_card" .}}</div>{{end}}
+{{define "own_card"}}
+<article class="section">
+    <header class="head"><h1>{{.Data.Event.Title}}</h1>{{template "closer" .}}</header>
+    <div>{{.Data.When}}</div>
+    <div class="said-{{.Data.Status}}">{{.Data.Label}}</div>
+    {{with .Data.Note}}<div class="card-part">{{.}}</div>{{end}}
+    {{with .Data.Withdraw}}
+    <form method="post" action="{{.}}" class="actions" data-confirm="Remove this event?">
+        {{template "csrf" $}}
+        <button type="submit" class="btn btn-danger">Remove</button>
+    </form>
+    {{end}}
+</article>
+{{end}}

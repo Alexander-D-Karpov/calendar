@@ -21,8 +21,8 @@ import (
 const listPath = "/settings/shares"
 
 var (
-	detailOptions = []web.Option{{Value: domain.DetailBusy, Label: "Busy only"}, {Value: domain.DetailTitles, Label: "Titles"}, {Value: domain.DetailFull, Label: "Full details"}}
-	tzOptions     = []web.Option{{Value: domain.ShareTZOwner, Label: "My timezone"}, {Value: domain.ShareTZViewer, Label: "Viewer's timezone"}}
+	detailOptions = []web.Option{{Value: domain.DetailBusy, Label: "Busy only"}, {Value: domain.DetailTitles, Label: "Titles"}, {Value: domain.DetailFull, Label: "Everything"}}
+	tzOptions     = []web.Option{{Value: domain.ShareTZOwner, Label: "Mine"}, {Value: domain.ShareTZViewer, Label: "Whoever opens the link"}}
 )
 
 type Deps struct {
@@ -37,6 +37,8 @@ type Deps struct {
 	Stamps    StampStore
 	Metrics   *metrics.Metrics
 	Limiter   *ratelimit.Limiter
+	Friends   *service.Friends
+	Guests    *service.Guests
 }
 
 type Module struct {
@@ -51,12 +53,15 @@ type Module struct {
 	stamps  StampStore
 	metrics *metrics.Metrics
 	limiter *ratelimit.Limiter
+	friends *service.Friends
+	guests  *service.Guests
 }
 
 func New(d Deps) *Module {
 	return &Module{
 		site: d.Site, shares: d.Shares, cals: d.Calendars, src: d.Source, hub: d.Hub, export: d.Export,
 		og_: d.OG, cache: d.OGCache, stamps: d.Stamps, metrics: d.Metrics, limiter: d.Limiter,
+		friends: d.Friends, guests: d.Guests,
 	}
 }
 
@@ -70,10 +75,14 @@ func (m *Module) Routes(mux *http.ServeMux) {
 	mux.Handle("POST "+listPath+"/{id}/edit", h(m.update, user))
 	mux.Handle("POST "+listPath+"/{id}/regenerate", h(m.regenerate, user))
 	mux.Handle("POST "+listPath+"/{id}/revoke", h(m.revoke, user))
-	mux.Handle("POST "+listPath+"/quick", h(m.quick, user))
 	mux.Handle("GET /s/{token}", h(m.public, limit))
 	mux.Handle("GET /s/{token}/ws", h(m.publicLive, limit))
 	mux.Handle("GET /s/{token}/og.png", h(m.og, limit))
+	mux.Handle("GET /s/{token}/new", h(m.newEvent, limit))
+	mux.Handle("POST /s/{token}/events", h(m.addEvent, limit))
+	mux.Handle("GET /s/{token}/events/{id}", h(m.showOwn, limit))
+	mux.Handle("POST /s/{token}/events/{id}/withdraw", h(m.withdraw, limit))
+	mux.Handle("POST /s/{token}/friend", h(m.addFriend, limit, user))
 }
 
 type shareRow struct {
@@ -102,6 +111,7 @@ type formView struct {
 	ETag      string
 	IsNew     bool
 	Summary   string
+	URL       string
 	Views     []web.Option
 	Details   []web.Option
 	TZModes   []web.Option
@@ -165,11 +175,11 @@ func (m *Module) newShare(w http.ResponseWriter, r *http.Request) {
 	}
 	p := view.NewPeriod(k, day, time.Weekday(v.User.WeekStart))
 	vals := url.Values{
-		"name":    {k.Label() + " · " + p.Title()},
+		"name":    {p.Title()},
 		"view":    {string(k)},
 		"period":  {p.Origin().Format(domain.DateLayout)},
 		"detail":  {domain.DetailTitles},
-		"tz_mode": {domain.ShareTZOwner},
+		"tz_mode": {domain.ShareTZViewer},
 		"sleep":   {"1"},
 	}
 	if q.Get("todos") == "1" {
@@ -190,61 +200,6 @@ func (m *Module) newShare(w http.ResponseWriter, r *http.Request) {
 		fv.Cancel = fv.Back
 	}
 	m.renderForm(w, r, v, cals, http.StatusOK, web.NewForm(vals), fv, "Share link")
-}
-
-func (m *Module) quick(w http.ResponseWriter, r *http.Request) {
-	v, err := m.site.Viewer(r)
-	if err != nil {
-		m.site.Fail(w, r, err)
-		return
-	}
-	f, ok := m.site.ParseForm(w, r)
-	if !ok {
-		return
-	}
-	k, kok := view.ParseKind(f.Get("view"))
-	if !kok {
-		k = view.Week
-	}
-	day, dok := view.ParseDate(f.Get("period"))
-	if !dok {
-		day = v.Today()
-	}
-	p := view.NewPeriod(k, day, time.Weekday(v.User.WeekStart))
-	cals := f.Values["cal"]
-	if cals == nil {
-		cals = []string{}
-	}
-	sh, err := m.shares.Create(r.Context(), v.User.ID, domain.SharePatch{
-		Name:         domain.Some(k.Label() + " · " + p.Title()),
-		View:         domain.Some(string(k)),
-		Period:       domain.Some(p.Origin().Format(domain.DateLayout)),
-		Calendars:    domain.Some(cals),
-		Detail:       domain.Some(domain.DetailTitles),
-		TZMode:       domain.Some(domain.ShareTZOwner),
-		IncludeTodos: domain.Some(f.Get("todos") == "1"),
-		ShowSleep:    domain.Some(true),
-	})
-	if err != nil {
-		msg := web.ErrorText(err)
-		if msg == "" {
-			m.site.Fail(w, r, err)
-			return
-		}
-		m.site.Flash(w, r, "error", msg)
-		m.site.Finish(w, r, m.site.BackTo(r, ""))
-		return
-	}
-	link := m.site.Config().App.URL("/s/" + sh.Token)
-	if web.IsFragment(r) {
-		h := w.Header()
-		h.Set("X-Share-URL", link)
-		h.Set("X-Share-Edit", listPath+"/"+sh.ID.String()+"/edit")
-		w.WriteHeader(http.StatusNoContent)
-		return
-	}
-	m.site.Flash(w, r, "ok", "Share link created.")
-	m.site.Redirect(w, r, listPath+"#share-"+sh.ID.String())
 }
 
 func (m *Module) create(w http.ResponseWriter, r *http.Request) {
@@ -299,6 +254,9 @@ func (m *Module) edit(w http.ResponseWriter, r *http.Request) {
 	}
 	if sh.ShowSleep {
 		vals.Set("sleep", "1")
+	}
+	if sh.AllowEvents {
+		vals.Set("allow", "1")
 	}
 	m.renderForm(w, r, v, cals, http.StatusOK, web.NewForm(vals), m.editView(r, v, sh, sh.ETag()), "Edit share link")
 }
@@ -358,6 +316,9 @@ func (m *Module) editView(r *http.Request, v web.Viewer, sh domain.Share, etag s
 		Cancel:  listPath,
 		ETag:    etag,
 		Summary: summary(sh, time.Weekday(v.User.WeekStart)),
+	}
+	if sh.Token != "" {
+		fv.URL = m.site.Config().App.URL("/s/" + sh.Token)
 	}
 	if web.IsFragment(r) {
 		fv.Back = m.site.BackTo(r, "")
@@ -422,6 +383,7 @@ func sharePatch(f *web.Form, isNew bool) domain.SharePatch {
 		TZMode:       domain.Some(f.Get("tz_mode")),
 		IncludeTodos: domain.Some(f.Get("todos") == "1"),
 		ShowSleep:    domain.Some(f.Get("sleep") == "1"),
+		AllowEvents:  domain.Some(f.Get("allow") == "1"),
 	}
 	if isNew {
 		p.View = domain.Some(f.Get("view"))
@@ -435,7 +397,7 @@ func summary(s domain.Share, ws time.Weekday) string {
 	if !ok {
 		return s.View
 	}
-	return k.Label() + " · " + view.NewPeriod(k, s.Period, ws).Title()
+	return k.Label() + ", " + view.NewPeriod(k, s.Period, ws).Title()
 }
 
 func viewOptions() []web.Option {

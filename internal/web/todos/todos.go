@@ -202,6 +202,7 @@ func (m *Module) create(w http.ResponseWriter, r *http.Request) {
 					return
 				}
 			}
+			f.Values.Del("title")
 			f = f.Merge(quickValues(parsed, lists))
 		}
 	}

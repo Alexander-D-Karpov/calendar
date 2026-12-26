@@ -1,0 +1,106 @@
+{{define "calendar_header"}}
+<header class="bar">
+    <a class="icon-btn wide" href="/" aria-label="{{.Footer.AppName}}" title="{{.Footer.AppName}}">{{template "icon-brand"}}</a>
+    <nav class="bar-nav" aria-label="Period">
+        <a class="icon-btn" href="{{.Data.PrevHref}}" data-key="k" rel="prev" aria-label="Previous" title="Previous (k)">{{template "icon-prev"}}</a>
+        <a class="bar-link strong" href="{{.Data.TodayHref}}" data-key="t" title="Today (t)">Today</a>
+        <a class="icon-btn" href="{{.Data.NextHref}}" data-key="j" rel="next" aria-label="Next" title="Next (j)">{{template "icon-next"}}</a>
+    </nav>
+    <h1 class="cal-title">{{.Data.Short}} <span>{{.Data.YearLabel}}</span></h1>
+    <span class="spacer wide"></span>
+    <form method="post" action="/events" class="quick wide" data-quick>
+        {{template "csrf" .}}
+        <input type="hidden" name="quick" value="1">
+        <input type="hidden" name="back" value="{{.Path}}">
+        {{template "icon-search"}}
+        <input type="text" name="title" placeholder="Add or find" autocomplete="off" aria-label="Add or find an event" data-search required>
+        {{template "new_event" .}}
+        <div class="quick-pop" data-quick-pop hidden>
+            <button type="submit" class="pop-item">{{template "icon-plus"}}<span>Add <span class="muted" data-quick-hint hidden></span></span></button>
+            <div data-quick-found></div>
+        </div>
+    </form>
+    <nav class="views wide" aria-label="View">
+        {{range .Data.Views}}<a href="{{.Href}}" data-key="{{.Key}}" aria-label="{{.Label}}" title="{{.Label}} ({{.Key}})"{{if .Current}} aria-current="page"{{end}}>{{.Short}}</a>{{end}}
+    </nav>
+    {{if not .Data.Banner}}
+    <a class="icon-btn friends-btn wide" href="{{if .Data.Overlay}}{{.Data.CloseHref}}{{else}}{{.Data.OverlayHref}}{{end}}" data-key="f" aria-label="Friends" title="Friends (f)" aria-pressed="{{.Data.Overlay}}">{{template "icon-friends"}}{{with .Data.With}}<span class="count">{{.}}</span>{{end}}</a>
+    <details class="pop wide" data-pop="calendars">
+        <summary class="icon-btn dots" aria-label="Calendars" title="Calendars">{{range .Data.Dots}}<i class="hex-{{.}}"></i>{{else}}{{template "icon-calendar"}}{{end}}</summary>
+        <div class="pop-body">{{template "calendar_sources" .}}</div>
+    </details>
+    {{end}}
+    <a class="icon-btn roomy" href="/todos" aria-label="Todos" title="Todos">{{template "icon-todos"}}</a>
+    {{if not .Data.Banner}}<a class="icon-btn roomy" href="{{.Data.ShareHref}}" data-dialog aria-label="Share" title="Share">{{template "icon-share"}}</a>{{end}}
+    <a class="icon-btn roomy" href="/settings/profile" aria-label="Settings" title="Settings">{{template "icon-settings"}}</a>
+    {{if .Data.Phone}}{{template "new_event" .}}{{end}}
+    <details class="pop" data-pop="menu">
+        <summary class="icon-btn" aria-label="Menu" title="Menu">{{template "icon-more"}}</summary>
+        <div class="pop-body">
+            {{if .Data.Phone}}
+            <a class="pop-item" href="/search">{{template "icon-search"}}Search</a>
+            {{if not .Data.Banner}}<a class="pop-item" href="{{if .Data.Overlay}}{{.Data.CloseHref}}{{else}}{{.Data.OverlayHref}}{{end}}">{{template "icon-friends"}}{{if .Data.Overlay}}Hide friends{{else}}Friends{{end}}</a>{{end}}
+            {{end}}
+            <a class="pop-item tight" href="/todos">{{template "icon-todos"}}Todos</a>
+            {{if not .Data.Banner}}<a class="pop-item tight" href="{{.Data.ShareHref}}" data-dialog>{{template "icon-share"}}Share</a>{{end}}
+            <a class="pop-item tight" href="/settings/profile">{{template "icon-settings"}}Settings</a>
+            {{if .Data.Phone}}
+            <form method="post" action="/theme">
+                {{template "csrf" .}}
+                <input type="hidden" name="next" value="{{.Path}}">
+                {{if ne .Theme "light"}}<button type="submit" name="theme" value="light" class="pop-item">{{template "icon-theme"}}Light theme</button>{{end}}
+                {{if ne .Theme "dark"}}<button type="submit" name="theme" value="dark" class="pop-item">{{template "icon-theme"}}Dark theme</button>{{end}}
+            </form>
+            {{if not .Data.Banner}}<hr>{{template "calendar_sources" .}}{{end}}
+            {{else}}
+            <button type="button" class="pop-item" data-help>{{template "icon-keys"}}Shortcuts</button>
+            {{end}}
+            <hr>
+            <form method="post" action="/logout">
+                {{template "csrf" .}}
+                <button type="submit" class="pop-item">{{template "icon-signout"}}Sign out <span class="muted">{{.User.Name}}</span></button>
+            </form>
+        </div>
+    </details>
+</header>
+{{end}}
+{{define "new_event"}}<a class="icon-btn" href="{{.Data.NewHref}}" data-dialog{{if not .Data.Phone}} data-key="c"{{end}} aria-label="New event" title="New event (c)">{{template "icon-plus"}}</a>{{end}}
+{{define "calendar_sources"}}
+<form method="get" action="{{.Data.Path}}" data-autosubmit>
+    <input type="hidden" name="f" value="1">
+    {{range .Data.KeepOverlay}}<input type="hidden" name="{{.Name}}" value="{{.Value}}">{{end}}
+    {{range .Data.Sources}}
+    <section class="source">
+        <header><b>{{.Name}}</b>{{with .Detail}}<span>{{.}}</span>{{end}}</header>
+        {{range .Calendars}}
+        <div class="source-row"><label class="check hex-{{.Hex}}"><input type="checkbox" name="cal" value="{{.ID}}"{{if .Selected}} checked{{end}}> {{.Name}}</label><a class="only" href="{{.OnlyHref}}">{{if .Alone}}All{{else}}Only{{end}}</a></div>
+        {{end}}
+        {{if .Todos}}<div class="source-row"><label class="check"><input type="checkbox" name="todos" value="1"{{if $.Data.ShowTodos}} checked{{end}}> Todos</label></div>{{end}}
+    </section>
+    {{end}}
+    <button type="submit" class="btn btn-small" data-noscript>Apply</button>
+</form>
+<hr>
+<a class="pop-item" href="/settings/calendars">Manage calendars</a>
+{{end}}
+{{define "with_bar"}}
+<div class="with-bar">
+    <form method="get" action="{{.Data.Path}}" class="with-people" data-autosubmit>
+        <input type="hidden" name="o" value="1">
+        {{range .Data.Keep}}<input type="hidden" name="{{.Name}}" value="{{.Value}}">{{end}}
+        {{range .Data.Friends}}<label class="check hex-{{.Hex}}"><input type="checkbox" name="{{if .Link}}link{{else}}with{{end}}" value="{{.ID}}"{{if .Selected}} checked{{end}}> {{.Name}}</label>{{else}}<span class="check"><a href="/settings/people">Invite a friend</a></span>{{end}}
+        <button type="submit" class="btn btn-small" data-noscript>Apply</button>
+    </form>
+    {{if not .Data.Phone}}
+    <form method="post" action="/cal/link" class="with-link">
+        {{template "csrf" .}}
+        <input type="hidden" name="back" value="{{.Path}}">
+        <input type="text" name="link" placeholder="Paste a share link" aria-label="Paste a share link" autocomplete="off" required>
+        <button type="submit" class="btn">Add</button>
+    </form>
+    {{end}}
+    <a class="icon-btn" href="{{.Data.CloseHref}}" aria-label="Hide friends" title="Hide friends">{{template "icon-close"}}</a>
+</div>
+{{end}}
+{{define "strip"}}<nav class="strip" aria-label="Day">{{range .}}<a href="{{.Href}}"{{if .Today}} class="today"{{end}}{{if .Current}} aria-current="date"{{end}}>{{.Weekday}}<b>{{.Num}}</b></a>{{end}}</nav>{{end}}
+{{define "tabs"}}<nav class="tabs" aria-label="View">{{range .}}<a href="{{.Href}}" aria-label="{{.Label}}"{{if .Current}} aria-current="page"{{end}}>{{.Short}}</a>{{end}}</nav>{{end}}

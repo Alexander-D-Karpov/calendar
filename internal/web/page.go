@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -21,6 +22,7 @@ type Footer struct {
 	AppName     string
 	Version     string
 	VersionURL  string
+	Release     string // Version without the distance to the tag
 	Commit      string
 	CommitShort string
 	CommitURL   string
@@ -64,6 +66,36 @@ func (p *Page) TemplateTime() string {
 
 func (p *Page) InSettings() bool {
 	return strings.HasPrefix(p.Nav, "settings/")
+}
+
+type NavItem struct {
+	Label   string
+	Href    string
+	Current bool
+}
+
+var settingsNav = [][]NavItem{
+	{{Label: "Profile", Href: "profile"}, {Label: "Security", Href: "security"}, {Label: "Sessions", Href: "sessions"}, {Label: "Notifications", Href: "notifications"}},
+	{{Label: "Calendars", Href: "calendars"}, {Label: "Subscriptions", Href: "subscriptions"}, {Label: "Google", Href: "google"}, {Label: "People", Href: "people"}, {Label: "Share links", Href: "shares"}},
+	{{Label: "Import", Href: "import"}, {Label: "Export", Href: "export"}, {Label: "Duplicates", Href: "duplicates"}, {Label: "Trash", Href: "trash"}},
+	{{Label: "API tokens", Href: "tokens"}},
+}
+
+// SettingsNav is the menu of the settings pages in groups.
+func (p *Page) SettingsNav() [][]NavItem {
+	out := make([][]NavItem, len(settingsNav))
+	for i, group := range settingsNav {
+		for _, n := range group {
+			if n.Href == "google" && !p.GoogleSync {
+				continue
+			}
+			n.Href = "settings/" + n.Href
+			n.Current = p.Nav == n.Href
+			n.Href = "/" + n.Href
+			out[i] = append(out[i], n)
+		}
+	}
+	return out
 }
 
 func (p *Page) Time(v any) string {
@@ -188,6 +220,7 @@ func newFooter(appName string, info buildinfo.Info) *Footer {
 	f := &Footer{
 		AppName:     appName,
 		Version:     info.Version,
+		Release:     release(info.Version),
 		Commit:      info.Commit,
 		CommitShort: info.ShortCommit(),
 		Modified:    info.Modified,
@@ -204,6 +237,15 @@ func newFooter(appName string, info buildinfo.Info) *Footer {
 		f.Built = t.UTC().Format("2006-01-02")
 	}
 	return f
+}
+
+var describePattern = regexp.MustCompile(`-\d+-g[0-9a-f]+(-dirty)?$`)
+
+func release(v string) string {
+	if strings.HasPrefix(v, "v0.0.0-") {
+		return "dev"
+	}
+	return describePattern.ReplaceAllString(v, "")
 }
 
 func isRelease(v string) bool {

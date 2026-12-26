@@ -1,20 +1,4 @@
-<!doctype html>
-<html lang="en" data-theme="{{.Theme}}">
-<head>
-{{template "head" .}}
-</head>
-<body>
-<header class="site-header">
-    <span class="brand">{{template "icon-brand"}}<span>{{.Data.Name}}</span></span>
-    <span class="bar-item">{{.Data.Kind}} · {{.Data.Title}}</span>
-    <span class="bar-item site-user">{{.Data.TZ}}</span>
-</header>
-<main class="cal share"{{if .Data.ViewerTZ}} data-viewer-tz{{end}}>
-    {{template "share_view" .}}
-</main>
-{{template "footer" .}}
-</body>
-</html>
+{{template "base" .}}
 {{define "head-extra"}}
 <meta name="robots" content="noindex, nofollow">
 {{with .Data.OGImage}}
@@ -28,12 +12,54 @@
 <meta name="twitter:card" content="summary_large_image">
 {{end}}
 <link rel="stylesheet" href="{{asset "css/slots.css"}}">
-<link rel="stylesheet" href="{{asset "css/calendar.css"}}">
-<script src="{{asset "js/calendar.js"}}" defer></script>
 {{end}}
+{{define "header"}}
+<header class="bar">
+    <a class="bar-link strong" href="/">{{template "icon-brand"}}<span>{{if .User}}My calendar{{else}}{{.Footer.AppName}}{{end}}</span></a>
+    <span class="spacer"></span>
+    {{if not .User}}<a class="bar-link strong" href="/login?next={{.Path}}">{{template "icon-signin"}}<span>Sign in</span></a>{{end}}
+</header>
+{{end}}
+{{define "main"}}<main class="cal">{{template "share_view" .}}</main>{{end}}
 {{define "share_view"}}
-<section class="cal-view" data-findable aria-label="{{.Data.Title}}" data-live="{{.Data.Live}}" data-seq="{{.Data.Seq}}">
+<section class="cal-view" data-findable aria-label="{{.Data.Title}}" data-live="{{.Data.Live}}" data-seq="{{.Data.Seq}}" data-viewport="{{.Data.Viewport}}"{{if .Data.ViewerTZ}} data-zone="{{.Data.TZ}}"{{end}}>
     {{with .Data.Colors}}<link rel="stylesheet" href="{{colors .}}">{{end}}
+    <div class="share-bar">
+        <div class="grow list-main"><h1 class="cal-title">{{.Data.Title}}</h1></div>
+        {{if .Data.PickTZ}}
+        <form method="get" action="{{.Data.Path}}" class="zone" data-autosubmit>
+            {{range .Data.Keep}}<input type="hidden" name="{{.Name}}" value="{{.Value}}">{{end}}
+            <label class="zone">Times in
+                <select name="tz">{{range zones .Data.TZ}}<optgroup label="{{.Region}}">{{range .Zones}}<option value="{{.Name}}"{{if eq .Name $.Data.TZ}} selected{{end}}>{{.Label}}</option>{{end}}</optgroup>{{end}}</select>
+            </label>
+            <button type="submit" class="btn btn-small" data-noscript>Apply</button>
+        </form>
+        {{end}}
+        {{if and .Data.SignedIn .Data.Guest}}
+        <form method="get" action="{{.Data.Path}}" data-autosubmit>
+            {{range .Data.Keep}}{{if ne .Name "compare"}}<input type="hidden" name="{{.Name}}" value="{{.Value}}">{{end}}{{end}}
+            {{if .Data.PickTZ}}<input type="hidden" name="tz" value="{{.Data.TZ}}">{{end}}
+            <input type="hidden" name="compare" value="{{if .Data.Compare}}0{{else}}1{{end}}">
+            <label class="check"><input type="checkbox"{{if .Data.Compare}} checked{{end}}> My calendar</label>
+            <button type="submit" class="btn btn-small" data-noscript>Apply</button>
+        </form>
+        {{end}}
+        <div class="actions">
+            {{if .Data.Guest}}
+            {{with .Data.NewHref}}<a class="btn btn-primary" href="{{.}}" data-dialog>Add event</a>{{end}}
+            {{if .Data.SignedIn}}
+            {{if not .Data.Friend}}<form method="post" action="{{.Data.Path}}/friend">{{template "csrf" .}}<button type="submit" class="btn">Add friend</button></form>{{end}}
+            <form method="post" action="/settings/subscriptions">{{template "csrf" .}}<input type="hidden" name="url" value="{{.Data.FeedURL}}"><input type="hidden" name="name" value="{{.Data.Name}}"><button type="submit" class="btn" title="Keep it among your calendars">Subscribe</button></form>
+            {{else}}<a class="btn" href="{{webcal .Data.Feed}}" title="Open in a calendar app">Subscribe</a>{{end}}
+            {{else}}<a class="btn" href="{{.Data.EditHref}}">Edit link</a>{{end}}
+        </div>
+        {{if and .Data.Views (not .Data.Phone)}}<nav class="views" aria-label="View">{{range .Data.Views}}<a href="{{.Href}}"{{if .Current}} aria-current="page"{{end}}>{{.Label}}</a>{{end}}</nav>{{end}}
+    </div>
+    {{with .Data.Own}}
+    <ul class="own-list" aria-label="Your events">{{range .}}<li><a href="{{.Href}}" data-dialog>{{.Event.Title}}</a> {{.When}} <span class="said-{{.Status}}">{{.Label}}</span></li>{{end}}</ul>
+    {{end}}
+    {{with .Data.Strip}}{{template "strip" .}}{{end}}
     {{template "period_views" .Data}}
+    {{if .Data.Phone}}{{with .Data.Views}}{{template "tabs" .}}{{end}}{{end}}
 </section>
 {{end}}

@@ -2,7 +2,8 @@
 
 A calendar and todo server in Go. Server-rendered pages with a JSON API beside
 them, Google Calendar and Tasks sync, iCal import, export and subscriptions,
-share links with generated preview images, and web push reminders.
+share links with generated preview images, friends whose calendars you can lay
+over your own, events shared between several people, and web push reminders.
 
 Runs at [calendar.akarpov.ru](https://calendar.akarpov.ru).
 
@@ -51,10 +52,16 @@ make vet test          # what CI gates on
 make test-integration  # needs TEST_DATABASE_URL
 ```
 
-Three artefacts are generated and committed, and CI fails on any drift:
-`internal/db/sqlc` from the migrations and queries (`make sqlc`),
-`web/static/css/slots.css` (`make css`), and the vendored Swagger UI
-(`make vendor-swagger`). Regenerate rather than hand-edit.
+Generated files are committed, and CI fails on any drift: `internal/db/sqlc` from
+the migrations and queries (`make sqlc`), everything in `web/static/css` and
+`web/static/js` (`make web`), and the vendored Swagger UI (`make vendor-swagger`).
+Regenerate rather than hand-edit.
+
+The front end lives in `web/src`: TypeScript modules in `ts`, layered stylesheets
+in `css`. esbuild bundles both and is a Go library, so `make web` needs only the
+Go toolchain. `APP_ENV=development` reads templates and static files from disk;
+run `make web-watch` beside the server. `make web-check` runs the TypeScript
+compiler and is the one target that needs Node.
 
 The API is described by `api/openapi.yaml`, and tests hold it to the routes: an
 undocumented endpoint, a missing scope or a handler whose types drift from its

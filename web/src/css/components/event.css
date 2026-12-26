@@ -1,0 +1,379 @@
+/* Sizes here are the ones the server lays text out with, see
+   internal/view/measure.go: 13/17 for titles, 12/16 for the time, 8px sides, 4px on
+   a phone. */
+.ev-solid {
+    --e: var(--s);
+    --ef: var(--sf);
+    --ed: var(--sd);
+}
+
+.ev-tint {
+    --e: var(--t);
+    --ef: var(--tf);
+    --ed: var(--td);
+}
+
+.ev-mute {
+    --e: var(--surface-2);
+    --ef: var(--fg);
+    --ed: var(--muted);
+}
+
+.ev-ask {
+    --e: var(--bg);
+    --ef: var(--fg);
+    --ed: var(--muted);
+}
+
+.ev-moment {
+    --e: transparent;
+    --ef: var(--fg);
+    --ed: var(--muted);
+}
+
+.ev {
+    position: relative;
+    z-index: 2;
+    display: block;
+    min-width: 0;
+    min-height: 14px;
+    margin-bottom: 2px;
+    padding: 3px 8px 0;
+    overflow: hidden;
+    font-size: 13px;
+    line-height: 17px;
+    color: var(--ef);
+    text-decoration: none;
+    overflow-wrap: break-word;
+    background: var(--e);
+    border-radius: 4px;
+}
+
+.ev.over {
+    box-shadow: 0 0 0 1.5px var(--bg);
+}
+
+.ev.ev-ask,
+.ev.tentative,
+.bar-event.ev-ask,
+.row-event.ev-ask,
+.month-item.ev-ask {
+    outline: 1.5px dashed var(--c);
+    outline-offset: -1.5px;
+}
+
+.ev[href]:hover,
+.bar-event[href]:hover,
+.row-event[href]:hover,
+.month-item[href]:hover {
+    filter: brightness(light-dark(0.96, 1.1));
+}
+
+.ev:hover {
+    z-index: 3;
+}
+
+.ev-title {
+    font-weight: 600;
+}
+
+.ev-time {
+    margin-right: 2px;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--ed);
+    white-space: nowrap;
+}
+
+.ev:not(.one-line) .ev-time {
+    display: block;
+    margin: 0;
+}
+
+.ev.one-line {
+    white-space: nowrap;
+}
+
+.ev.short {
+    padding-top: 0;
+    font-size: 12px;
+    line-height: 14px;
+    border-radius: 3px;
+}
+
+.ev.short .ev-time {
+    font-size: 11px;
+    line-height: 14px;
+}
+
+.ev-folk {
+    display: block;
+    overflow: hidden;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--ed);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.also {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    display: flex;
+    gap: 3px;
+}
+
+.also i {
+    width: 8px;
+    height: 8px;
+    background: var(--c);
+    border-radius: 50%;
+    box-shadow: 0 0 0 1.5px var(--e);
+}
+
+.done .ev-title {
+    text-decoration: line-through;
+    text-decoration-thickness: 1px;
+}
+
+.before {
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
+}
+
+.after {
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+}
+
+.grip {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 5px;
+    cursor: ns-resize;
+}
+
+.grip[data-grip="start"] {
+    top: 0;
+}
+
+.grip[data-grip="end"] {
+    bottom: 0;
+}
+
+.ev.short .grip {
+    display: none;
+}
+
+.ghost {
+    z-index: 4;
+    color: var(--accent-fg);
+    pointer-events: none;
+    background: var(--accent);
+    box-shadow: var(--shadow);
+}
+
+.ghost .ev-time {
+    color: inherit;
+}
+
+.dragged {
+    opacity: 0.35;
+}
+
+.dragging,
+.dragging a {
+    cursor: grabbing;
+    user-select: none;
+}
+
+@media (max-width: 719px) {
+    .ev {
+        padding-inline: 4px;
+    }
+}
+
+/* A moment has no length: a line at its minute, the label under the line. */
+.point {
+    z-index: 2;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    align-self: start;
+    height: max-content;
+    margin-bottom: -200px;
+    padding: 2px 4px 0;
+    font-size: 13px;
+    line-height: 18px;
+    border-top: 1px solid var(--c);
+    pointer-events: none;
+}
+
+.point::before {
+    position: absolute;
+    top: -4px;
+    left: 0;
+    width: 7px;
+    height: 7px;
+    content: "";
+    background: var(--c);
+    border-radius: 50%;
+}
+
+.point-item {
+    max-width: 100%;
+    padding: 0 4px;
+    color: var(--fg);
+    text-decoration: none;
+    overflow-wrap: break-word;
+    background: var(--bg);
+    border-radius: 3px;
+    pointer-events: auto;
+}
+
+.point-item[href]:hover {
+    background: var(--surface-2);
+}
+
+.point-item .ev-time {
+    color: var(--muted);
+}
+
+.point-item .tick {
+    width: 14px;
+    height: 14px;
+    margin-right: 5px;
+    vertical-align: -2px;
+    border-color: var(--muted);
+}
+
+.point-item .tick[aria-checked="true"] {
+    border-color: var(--done);
+}
+
+.bar-event {
+    display: block;
+    min-width: 0;
+    height: 20px;
+    margin: 1px 2px;
+    padding: 0 8px;
+    overflow: hidden;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 20px;
+    color: var(--ef);
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    background: var(--e);
+    border-radius: 4px;
+}
+
+.bar-event .tick {
+    width: 14px;
+    height: 14px;
+}
+
+/* The card of one event. */
+.card {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.card h1 {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+}
+
+.card h1 .swatch {
+    translate: 0 1px;
+}
+
+.card-part {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    overflow-wrap: anywhere;
+}
+
+.card > .actions {
+    margin-top: 14px;
+}
+
+.person-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.said-yes {
+    color: var(--ok);
+}
+
+.said-no {
+    color: var(--danger);
+}
+
+.said-wait {
+    color: var(--muted);
+}
+
+.prose {
+    max-height: 40dvh;
+    overflow: auto;
+    overflow-wrap: anywhere;
+}
+
+.prose > * + * {
+    margin-top: 8px;
+}
+
+.prose :is(ul, ol) {
+    margin-block: 0;
+    padding-left: 20px;
+}
+
+.title-input {
+    font-size: 16px !important;
+    font-weight: 600 !important;
+}
+
+.event-form {
+    gap: 12px;
+}
+
+.event-form .head .title-input {
+    min-height: 40px;
+}
+
+.event-form .head .icon-btn {
+    width: 40px;
+    height: 40px;
+    margin: 0 -6px 0 0;
+}
+
+.event-form select[name="calendar_id"] {
+    flex: 1 1 120px;
+}
+
+.event-form .btn-primary {
+    flex: 1;
+}
+
+.clash {
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--now);
+}
+
+.clash:empty {
+    display: none;
+}

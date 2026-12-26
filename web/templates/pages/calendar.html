@@ -1,20 +1,23 @@
 {{template "base" .}}
-{{define "head-extra"}}
-<link rel="stylesheet" href="{{asset "css/slots.css"}}">
-<link rel="stylesheet" href="{{asset "css/calendar.css"}}">
-<script src="{{asset "js/calendar.js"}}" defer></script>
-{{end}}
+{{define "head-extra"}}<link rel="stylesheet" href="{{asset "css/slots.css"}}">{{end}}
+{{define "header"}}{{template "calendar_header" .}}{{end}}
 {{define "main"}}
 <main class="cal">
-    {{template "calendar_toolbar" .}}
-    <div class="cal-body">
-        {{template "calendar_sidebar" .}}
-        {{template "calendar_view" .}}
+    {{with .Data.Banner}}
+    <div class="person-bar">
+        <span class="avatar hex-{{.Hex}}" aria-hidden="true">{{.Letter}}</span>
+        <div class="list-main"><h1>{{.Name}}</h1><span class="muted">{{.Text}}</span></div>
+        <div class="actions"><a class="btn" href="{{.Compare}}">Compare with mine</a><a class="btn" href="{{.Back}}">Back to mine</a></div>
     </div>
+    {{end}}
+    {{if .Data.Overlay}}{{template "with_bar" .}}{{end}}
+    {{if .Data.Phone}}{{with .Data.Strip}}{{template "strip" .}}{{end}}{{end}}
+    {{template "calendar_view" .}}
+    {{template "tabs" .Data.Views}}
 </main>
 {{end}}
 {{define "calendar_view"}}
-<section class="cal-view" data-findable aria-label="{{.Data.Title}}" data-live="{{.Data.Live}}" data-seq="{{.Data.Seq}}" data-from="{{.Data.From}}" data-to="{{.Data.To}}">
+<section class="cal-view" data-findable aria-label="{{.Data.Title}}" data-live="{{.Data.Live}}" data-seq="{{.Data.Seq}}" data-viewport="{{.Data.Viewport}}" data-from="{{.Data.From}}" data-to="{{.Data.To}}">
     {{with .Data.Colors}}<link rel="stylesheet" href="{{colors .}}">{{end}}
     {{template "period_views" .Data}}
 </section>

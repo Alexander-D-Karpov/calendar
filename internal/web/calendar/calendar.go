@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/Alexander-D-Karpov/calendar/internal/auth"
@@ -37,6 +39,10 @@ type Deps struct {
 	Hub       *realtime.Hub
 	Store     Store
 	Undo      *undo.Service
+	Friends   *service.Friends
+	Guests    *service.Guests
+	Shares    *service.Shares
+	Accounts  Accounts
 }
 
 type Module struct {
@@ -47,10 +53,16 @@ type Module struct {
 	hub    *realtime.Hub
 	store  Store
 	undo   *undo.Service
+
+	friends  *service.Friends
+	guests   *service.Guests
+	shares   *service.Shares
+	accounts Accounts
 }
 
 func New(d Deps) *Module {
-	return &Module{site: d.Site, cals: d.Calendars, events: d.Events, src: d.Source, hub: d.Hub, store: d.Store, undo: d.Undo}
+	return &Module{site: d.Site, cals: d.Calendars, events: d.Events, src: d.Source, hub: d.Hub, store: d.Store, undo: d.Undo,
+		friends: d.Friends, guests: d.Guests, shares: d.Shares, accounts: d.Accounts}
 }
 
 func (m *Module) Routes(mux *http.ServeMux) {
@@ -59,6 +71,11 @@ func (m *Module) Routes(mux *http.ServeMux) {
 	mux.Handle("GET /ws", h(m.live, user))
 	mux.Handle("GET /cal/{view}", h(m.periodToday, user))
 	mux.Handle("GET /cal/{view}/{date}", h(m.showPeriod, user))
+	mux.Handle("GET /people/{id}/{view}/{date}", h(m.showFriend, user))
+	mux.Handle("GET /people/{id}", h(m.friendToday, user))
+	mux.Handle("POST /cal/link", h(m.addLink, user))
+	mux.Handle("GET /events/clash", h(m.clash, user))
+	mux.Handle("POST /events/{id}/answer", h(m.answerEvent, user))
 	mux.Handle("GET /events/new", h(m.newEvent, user))
 	mux.Handle("POST /events", h(m.createEvent, user))
 	mux.Handle("GET /events/{id}", h(m.showEvent, user))
@@ -82,14 +99,15 @@ func defaultKind(v web.Viewer) view.Kind {
 }
 
 type filter struct {
-	ids   []domain.ID
-	set   map[domain.ID]bool
-	todos bool
-	query string
+	ids    []domain.ID
+	set    map[domain.ID]bool
+	todos  bool
+	query  string
+	values url.Values
 }
 
 func parseFilter(q url.Values, cals []domain.Calendar) filter {
-	f := filter{set: map[domain.ID]bool{}, todos: true}
+	f := filter{set: map[domain.ID]bool{}, todos: true, values: url.Values{}}
 	if q.Get("f") != "1" && len(q["cal"]) == 0 {
 		for _, c := range cals {
 			if !c.Hidden {
@@ -117,12 +135,13 @@ func parseFilter(q url.Values, cals []domain.Calendar) filter {
 	if f.todos {
 		vals.Set("todos", "1")
 	}
-	f.query = "?" + vals.Encode()
+	f.values, f.query = vals, "?"+vals.Encode()
 	return f
 }
 
 type viewLink struct {
 	Label   string
+	Short   string
 	Href    string
 	Key     string
 	Current bool
@@ -132,42 +151,94 @@ type calendarOption struct {
 	domain.Calendar
 	Selected bool
 	Hex      string
+	OnlyHref string
+	Alone    bool
+}
+
+// calendarSource groups calendars by where they come from.
+type calendarSource struct {
+	Name      string
+	Detail    string
+	Calendars []calendarOption
+	Todos     bool
+}
+
+type stripDay struct {
+	Weekday string
+	Num     int
+	Href    string
+	Current bool
+	Today   bool
+}
+
+// banner is the line over somebody else's calendar.
+type banner struct {
+	Name    string
+	Letter  string
+	Hex     string
+	Text    string
+	Compare string
+	Back    string
 }
 
 type pageView struct {
 	view.Rendered
-	Title          string
-	Kind           view.Kind
-	Path           string
-	PeriodDate     string
-	From           string
-	To             string
-	Views          []viewLink
-	PrevHref       string
-	NextHref       string
-	TodayHref      string
-	NewHref        string
-	Calendars      []calendarOption
-	ShareCalendars []string
-	ShowTodos      bool
-	Colors         []string
-	Notice         string
-	Live           string
-	Seq            int64
+	Title      string
+	Short      string
+	YearLabel  string
+	Kind       view.Kind
+	Path       string
+	PeriodDate string
+	From       string
+	To         string
+	Viewport   string
+	Phone      bool
+	Views      []viewLink
+	Strip      []stripDay
+	PrevHref   string
+	NextHref   string
+	TodayHref  string
+	NewHref    string
+	Sources    []calendarSource
+	Dots       []string
+	ShareHref  string
+	ShowTodos  bool
+	Colors     []string
+	Notice     string
+	Live       string
+	Seq        int64
+
+	Keep        []param // the rest of the address, for forms that change one part of it
+	KeepOverlay []param
+	Overlay     bool
+	OverlayHref string
+	CloseHref   string
+	Friends     []personOption
+	With        int
+	Banner      *banner
 }
+
+type param struct{ Name, Value string }
 
 func calPath(k view.Kind, d time.Time, query string) string {
 	return "/cal/" + string(k) + "/" + d.Format(domain.DateLayout) + query
 }
 
-func newEventLink(d time.Time, minute int, allDay bool) string {
-	q := url.Values{"date": {d.Format(domain.DateLayout)}}
-	if allDay {
-		q.Set("all_day", "1")
-	} else {
-		q.Set("time", fmt.Sprintf("%02d:%02d", minute/60, minute%60))
+// newEventLinks makes links to the form for a new event that already has the
+// people whose calendars are on screen.
+func newEventLinks(with []string) func(time.Time, int, bool) string {
+	return func(d time.Time, minute int, allDay bool) string {
+		q := url.Values{"date": {d.Format(domain.DateLayout)}}
+		if allDay {
+			q.Set("all_day", "1")
+		} else {
+			q.Set("time", fmt.Sprintf("%02d:%02d", minute/60, minute%60))
+		}
+		if len(with) > 0 {
+			q["with"] = with
+		}
+		return "/events/new?" + q.Encode()
 	}
-	return "/events/new?" + q.Encode()
 }
 
 func (m *Module) home(w http.ResponseWriter, r *http.Request) {
@@ -211,52 +282,89 @@ func (m *Module) showPeriod(w http.ResponseWriter, r *http.Request) {
 		m.site.Fail(w, r, err)
 		return
 	}
-	flt := parseFilter(r.URL.Query(), cals)
+	q := r.URL.Query()
+	flt := parseFilter(q, cals)
 	ws := time.Weekday(v.User.WeekStart)
 	p := view.NewPeriod(k, day, ws)
+	vp := web.ViewportOf(r)
+	load := reach(p)
 	res, err := m.src.Load(ctx, timeline.Query{
 		Owner:     v.User,
 		Loc:       v.Loc,
-		Period:    p,
+		Period:    load,
 		Calendars: cals,
 		Selected:  flt.ids,
 		Todos:     flt.todos,
 		Sleep:     true,
+		Shared:    true,
 	})
 	if err != nil {
 		m.site.Fail(w, r, err)
 		return
 	}
-	opts := view.Options{
-		Loc:       v.Loc,
-		Now:       v.Now,
-		Clock24:   v.Clock24(),
-		WeekStart: ws,
-		Sleep:     res.Sleep,
-		Link:      func(kind view.Kind, d time.Time) string { return calPath(kind, d, flt.query) },
-		NewLink:   newEventLink,
+	over, err := m.overlay(ctx, r, v, load)
+	if err != nil {
+		m.site.Fail(w, r, err)
+		return
 	}
-	shareCals := make([]string, len(flt.ids))
-	for i, id := range flt.ids {
-		shareCals[i] = id.String()
+	query := joinQuery(flt.values, over.values)
+	opts := m.options(v, p, vp, res.Sleep, query)
+	opts.People = over.people
+	if over.on {
+		opts.Chrome += overlayBarPx
+	}
+	opts.NewLink = newEventLinks(over.with)
+	opts.Night = q.Get("night") == "1"
+	opts.NightHref = nightLink(r, opts.Night)
+	items := view.Merge(res.Items)
+	share := url.Values{"view": {string(k)}, "period": {p.Origin().Format(domain.DateLayout)}}
+	for _, id := range flt.ids {
+		share.Add("cal", id.String())
+	}
+	if flt.todos {
+		share.Set("todos", "1")
 	}
 	pv := pageView{
-		Rendered:       view.Render(p, res.Items, opts),
-		Title:          p.Title(),
-		Kind:           k,
-		Path:           r.URL.Path,
-		PeriodDate:     p.Origin().Format(domain.DateLayout),
-		From:           p.Start.Format(domain.DateLayout),
-		To:             p.End.AddDate(0, 0, -1).Format(domain.DateLayout),
-		ShareCalendars: shareCals,
-		Calendars:      calendarOptions(cals, flt),
-		ShowTodos:      flt.todos,
-		Colors:         view.Colors(res.Items, cals),
-		Notice:         res.Notice,
-		Live:           timeline.LiveURL("/ws", p, v.Loc),
-		Seq:            res.Seq,
+		Rendered:    view.Render(p, items, opts),
+		Title:       p.Title(),
+		Kind:        k,
+		Path:        r.URL.Path,
+		PeriodDate:  p.Origin().Format(domain.DateLayout),
+		From:        p.Start.Format(domain.DateLayout),
+		To:          p.End.AddDate(0, 0, -1).Format(domain.DateLayout),
+		Viewport:    vp.String(),
+		Phone:       vp.Phone(),
+		ShareHref:   "/settings/shares/new?" + share.Encode(),
+		ShowTodos:   flt.todos,
+		Colors:      view.Colors(append(items, over.items...), cals),
+		Notice:      res.Notice,
+		Live:        timeline.LiveURL("/ws", load, v.Loc),
+		Seq:         res.Seq,
+		Keep:        params(flt.values),
+		KeepOverlay: params(over.values),
+		Overlay:     over.on,
+		Friends:     over.friends,
+		With:        len(over.people),
+		CloseHref:   r.URL.Path + flt.query,
 	}
-	pv.navigation(p, v.Today(), flt.query)
+	if len(over.people) > 0 {
+		pv.Colors = append(pv.Colors, view.MutedColor)
+	}
+	for _, f := range over.friends {
+		pv.Colors = append(pv.Colors, f.Hex)
+	}
+	pv.Colors = slices.Compact(slices.Sorted(slices.Values(pv.Colors)))
+	kind := k
+	if vp.Phone() && k != view.Day {
+		kind = view.Day // people side by side need a grid
+	}
+	pv.OverlayHref = calPath(kind, focusOf(p, v.Today()), joinQuery(flt.values, url.Values{"o": {"1"}}))
+	if err := m.sources(ctx, &pv, v.User.ID, cals, flt); err != nil {
+		m.site.Fail(w, r, err)
+		return
+	}
+	pv.navigation(p, v.Today(), ws, func(k view.Kind, d time.Time) string { return calPath(k, d, query) })
+	pv.NewHref = opts.NewLink(focusOf(p, v.Today()), nextHour(v), false)
 	m.site.RenderBlock(w, r, http.StatusOK, "calendar", web.Block(r, "calendar_view"), v.Page("calendar", p.Title(), pv))
 }
 
@@ -278,24 +386,34 @@ func (m *Module) live(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func (pv *pageView) navigation(p view.Period, today time.Time, query string) {
-	focus := p.Anchor
-	if p.Contains(today) {
-		focus = today
-	}
+func (pv *pageView) navigation(p view.Period, today time.Time, ws time.Weekday, link func(view.Kind, time.Time) string) {
+	focus := focusOf(p, today)
+	pv.Short, pv.YearLabel = p.Short()
 	for _, kind := range view.Kinds {
-		pv.Views = append(pv.Views, viewLink{Label: kind.Label(), Key: kind.Key(), Href: calPath(kind, focus, query), Current: kind == p.Kind})
+		pv.Views = append(pv.Views, viewLink{
+			Label: kind.Label(), Short: strings.ToUpper(kind.Key()), Key: kind.Key(), Href: link(kind, focus), Current: kind == p.Kind,
+		})
 	}
-	pv.PrevHref = calPath(p.Kind, p.Shift(-1), query)
-	pv.NextHref = calPath(p.Kind, p.Shift(1), query)
-	pv.TodayHref = calPath(p.Kind, today, query)
-	pv.NewHref = newEventLink(focus, 9*60, false)
+	pv.PrevHref = link(p.Kind, p.Shift(-1))
+	pv.NextHref = link(p.Kind, p.Shift(1))
+	pv.TodayHref = link(p.Kind, today)
+	if p.Kind == view.Day {
+		for _, d := range view.NewPeriod(view.Week, p.Anchor, ws).Days() {
+			pv.Strip = append(pv.Strip, stripDay{
+				Weekday: d.Format("Mon"), Num: d.Day(), Href: link(view.Day, d), Current: d.Equal(p.Anchor), Today: d.Equal(today),
+			})
+		}
+	}
 }
 
-func calendarOptions(cals []domain.Calendar, flt filter) []calendarOption {
-	out := make([]calendarOption, len(cals))
-	for i, c := range cals {
-		out[i] = calendarOption{Calendar: c, Selected: flt.set[c.ID], Hex: view.Hex(c.Color)}
+func focusOf(p view.Period, today time.Time) time.Time {
+	if p.Contains(today) {
+		return today
 	}
-	return out
+	return p.Anchor
+}
+
+// nextHour is where a new event starts when nobody pointed at a time.
+func nextHour(v web.Viewer) int {
+	return min(23, v.Now.In(v.Loc).Hour()+1) * 60
 }

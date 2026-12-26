@@ -76,7 +76,7 @@ func TestPagesRender(t *testing.T) {
 		"Template: ",
 		`href="/api/docs/"`,
 		repoURL,
-		"/static/css/base.css?v=",
+		"/static/css/app.css?v=",
 		"/releases/tag/v1.2.3",
 		"/commit/0123456789abcdef",
 		"Built: 2026-09-10",
@@ -143,7 +143,7 @@ func TestCalendarPagesRender(t *testing.T) {
 		{ID: "b", Title: "Offsite", Color: "aa3355", AllDay: true, Start: view.Date(start), End: view.Date(start).AddDate(0, 0, 2)},
 		{ID: "t", Title: "Pay rent", Color: "5b7c5a", Todo: true, AllDay: true, Start: view.Date(start), End: view.Date(start).AddDate(0, 0, 1)},
 	}
-	o := view.Options{Loc: time.UTC, Now: start, Clock24: true, Sleep: []domain.SleepWindow{{Weekday: time.Thursday, Start: 23 * 60, End: 7 * 60}}}
+	o := view.Options{Loc: time.UTC, Now: start, Clock24: true, Width: 1440, Height: 900, Sleep: []domain.SleepWindow{{Weekday: time.Thursday, Start: 23 * 60, End: 7 * 60}}}
 	for _, k := range view.Kinds {
 		p := view.NewPeriod(k, start, time.Monday)
 		data := map[string]any{"Title": p.Title(), "Colors": []string{"3b6ea5", "aa3355"}}
@@ -170,7 +170,7 @@ func TestCalendarPagesRender(t *testing.T) {
 		if k != view.Year && !strings.Contains(out, `data-toggle="/todos/t/toggle"`) {
 			t.Errorf("%s: missing todo toggle", k)
 		}
-		if !strings.Contains(out, "colors.css?c=3b6ea5") || strings.Contains(out, "style=") {
+		if !strings.Contains(out, "c=3b6ea5") || strings.Contains(out, "style=") {
 			t.Errorf("%s: colors link or inline style mismatch", k)
 		}
 	}

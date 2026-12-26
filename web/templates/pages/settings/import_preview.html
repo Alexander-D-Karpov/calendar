@@ -3,10 +3,10 @@
 {{define "content"}}
 <header class="section-head">
     <h1>Review import</h1>
-    <p class="muted">{{with .Data.Import.Filename}}{{.}}{{else}}upload{{end}} · {{.Data.Preview.Source}}</p>
+    <p class="muted">{{with .Data.Import.Filename}}{{.}}{{else}}upload{{end}} {{.Data.Preview.Source}}</p>
 </header>
 {{if .Data.Done}}
-<p class="flash flash-ok" role="status">This import is finished.</p>
+<p role="status">This import is finished.</p>
 <dl class="meta">
     <dt>Added</dt><dd>{{.Data.Stats.New}}</dd>
     <dt>Updated</dt><dd>{{.Data.Stats.Updated}}</dd>
@@ -14,7 +14,7 @@
     <dt>Invalid</dt><dd>{{.Data.Stats.Invalid}}</dd>
 </dl>
 {{with .Data.Import.Error}}<p class="form-error" role="alert">{{.}}</p>{{end}}
-<p><a href="/settings/import">Back to import</a> · <a href="/">Open the calendar</a></p>
+<p><a href="/settings/import">Back to import</a> <a href="/">Open the calendar</a></p>
 {{else}}
 {{with .Form.Error}}<p class="form-error" role="alert">{{.}}</p>{{end}}
 <dl class="meta">
@@ -48,7 +48,7 @@
             </tbody>
         </table>
     </div>
-    <div class="form-actions">
+    <div class="actions">
         <button type="submit" class="btn btn-primary">Import</button>
         <a class="btn" href="/settings/import">Cancel</a>
     </div>
@@ -62,7 +62,7 @@
 </section>
 {{end}}
 {{with .Data.Preview.Samples}}
-<details class="form-more">
+<details class="more">
     <summary>What was found</summary>
     <div class="table-wrap">
         <table class="table">

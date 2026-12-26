@@ -10,7 +10,10 @@ import (
 	"github.com/Alexander-D-Karpov/calendar/internal/web"
 )
 
-const path = "/search"
+const (
+	path        = "/search"
+	suggestions = 6 // under the box in the calendar toolbar
+)
 
 type Deps struct {
 	Site   *web.Server
@@ -96,7 +99,10 @@ func (m *Module) page(w http.ResponseWriter, r *http.Request) {
 		pv.Type = search.TypeAny
 	}
 	pv.Colors = colors
-	m.site.Render(w, r, http.StatusOK, "search", v.Page("search", title(raw), pv))
+	if web.IsFragment(r) && len(pv.Rows) > suggestions {
+		pv.Rows = pv.Rows[:suggestions]
+	}
+	m.site.RenderBlock(w, r, http.StatusOK, "search", web.Block(r, "search_suggest"), v.Page("search", title(raw), pv))
 }
 
 func title(raw string) string {

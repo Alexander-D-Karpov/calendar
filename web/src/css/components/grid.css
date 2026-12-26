@@ -1,0 +1,266 @@
+/* Day, three days and week. One element scrolls both ways; the days stay on top
+   and the hours stay on the left. Column widths come from slots.css. */
+.grid {
+    --gutter: 48px;
+    --least: 4.1667px; /* fifty pixels an hour */
+    --head: 37px;
+    --night: 0px;
+    /* Resolved where it is used, inside .grid-scroll, which is what cqh measures.
+       It has to be declared here: --day in slots.css refers to it. */
+    --slot: max(var(--least), calc((100cqh - var(--head) - var(--night) - var(--allday, 0) * 22px - 5px) / var(--rows)));
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    isolation: isolate;
+}
+
+.grid.tall {
+    --least: 5px;
+}
+
+.grid.foldable {
+    --night: 21px;
+}
+
+.grid-scroll {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    scrollbar-width: thin;
+    container-type: size;
+    overscroll-behavior: contain;
+}
+
+.grid-sheet {
+    width: max(100%, calc(var(--gutter) + var(--sum)));
+}
+
+.grid-head,
+.grid-allday,
+.grid-body {
+    display: grid;
+    grid-template-columns: var(--gutter) var(--tracks);
+}
+
+.grid-head {
+    position: sticky;
+    z-index: 6;
+    top: 0;
+    height: var(--head);
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+}
+
+.corner,
+.grid-hours {
+    position: sticky;
+    z-index: 4;
+    left: 0;
+    background: var(--bg);
+}
+
+.grid-day {
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    border-left: 1px solid var(--border);
+}
+
+.grid-day a,
+.grid-day span {
+    padding: 4px 10px;
+    overflow: hidden;
+    color: var(--muted);
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    border-radius: var(--radius);
+}
+
+.grid-day a {
+    max-width: 100%;
+}
+
+.grid-day b {
+    color: var(--fg);
+}
+
+.grid-day a:hover {
+    background: var(--surface-2);
+}
+
+.grid-day.today :is(a, span),
+.grid-day.today b {
+    color: var(--accent-fg);
+}
+
+.grid-day.today a {
+    background: var(--accent);
+}
+
+.grid-allday {
+    position: sticky;
+    z-index: 5;
+    top: var(--head);
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+}
+
+.grid-allday .corner {
+    padding: 3px 0 0 4px;
+    font-size: 11px;
+    line-height: 16px;
+    color: var(--muted);
+    white-space: nowrap;
+}
+
+.lanes {
+    display: grid;
+    grid-column: 2 / -1;
+    grid-template-columns: subgrid;
+    grid-auto-rows: 22px;
+}
+
+.more-link {
+    padding: 0 10px;
+    font-size: 12px;
+    line-height: 22px;
+    color: var(--muted);
+}
+
+.grid-night {
+    display: block;
+    height: 21px;
+    font-size: 12px;
+    line-height: 20px;
+    color: var(--muted);
+    text-decoration: none;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+}
+
+.grid-night:hover {
+    background: var(--surface-2);
+}
+
+.grid-night span {
+    position: sticky;
+    left: 0;
+    padding-left: 8px;
+}
+
+.grid-hours,
+.grid-col {
+    display: grid;
+    grid-template-rows: var(--day);
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.grid-hours > *,
+.grid-col > * {
+    grid-column: 1;
+}
+
+.hour,
+.now-label {
+    height: 16px;
+    padding-right: 8px;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--muted);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    translate: 0 -8px;
+}
+
+.hour.first {
+    translate: none;
+}
+
+.hour.near {
+    visibility: hidden;
+}
+
+.now-label {
+    font-weight: 600;
+    color: var(--now);
+}
+
+.grid-col {
+    position: relative;
+    min-width: 0;
+    padding-right: var(--rails, 0px);
+    border-left: 1px solid var(--border);
+}
+
+.grid-col.past {
+    background: var(--off);
+}
+
+.slot {
+    z-index: 1;
+    margin-right: calc(var(--rails, 0px) * -1);
+    border-top: 1px solid var(--border);
+}
+
+.slot:first-child {
+    border-top-color: transparent;
+}
+
+.slot[href]:hover {
+    background: color-mix(in srgb, var(--surface-2) 50%, transparent);
+}
+
+.sleep {
+    margin-right: calc(var(--rails, 0px) * -1);
+    background: var(--surface);
+}
+
+.busy {
+    z-index: 1;
+    background: repeating-linear-gradient(135deg, var(--hatch) 0 2px, transparent 2px 7px);
+    pointer-events: none;
+}
+
+/* The area of an absolute child reaches the edge of the padding, which is where
+   the rails go. */
+.rail {
+    position: absolute;
+    z-index: 2;
+    width: 8px;
+    height: 100%;
+    background: var(--c);
+    border-radius: 3px;
+}
+
+.now {
+    z-index: 2;
+    align-self: start;
+    height: 2px;
+    margin-right: calc(var(--rails, 0px) * -1);
+    background: var(--now);
+    pointer-events: none;
+}
+
+@media (max-width: 719px) {
+    .grid {
+        --gutter: 44px;
+        --least: 3.8334px;
+    }
+
+    .hour,
+    .now-label {
+        padding-right: 6px;
+    }
+
+    .grid.single {
+        --head: 0px;
+    }
+
+    .grid.single .grid-head {
+        display: none;
+    }
+}

@@ -9,6 +9,7 @@ import (
 
 	"golang.org/x/sync/errgroup"
 
+	"github.com/Alexander-D-Karpov/calendar/internal/domain"
 	"github.com/Alexander-D-Karpov/calendar/internal/jobs"
 	"github.com/Alexander-D-Karpov/calendar/internal/store/pg"
 )
@@ -38,6 +39,8 @@ func (a *App) newWorker() *jobs.Worker {
 		w.Every(jobs.KindGooglePoll, time.Minute)
 		w.Every(jobs.KindGoogleWatch, time.Hour)
 	}
+	w.Handle(jobs.KindNotice, a.Reminders.HandleNotice)
+	w.Handle(jobs.KindMail, a.deliverMail)
 	w.Handle(jobs.KindSubscription, a.Subs.HandleRefresh)
 	w.Handle(jobs.KindSubsDue, a.Subs.HandleDue)
 	w.Every(jobs.KindSubsDue, time.Minute)
@@ -49,6 +52,38 @@ func (a *App) newWorker() *jobs.Worker {
 	w.Handle(jobs.KindDedupSweep, a.Dedup.HandleSweep)
 	w.Every(jobs.KindDedupSweep, 24*time.Hour)
 	return w
+}
+
+type letter struct {
+	Kind    string `json:"kind"`
+	To      string `json:"to"`
+	Subject string `json:"subject"`
+	Body    string `json:"body"`
+}
+
+// sendNotice and sendMail hand the work to the queue: a slow push service or
+// mail server must not hold up the page that caused the message.
+func (a *App) sendNotice(ctx context.Context, n domain.Notice) {
+	if err := jobs.Enqueue(ctx, a.Pool, jobs.KindNotice, n, jobs.Options{MaxAttempts: 3}); err != nil {
+		a.Logger.LogAttrs(ctx, slog.LevelWarn, "queue notice failed", slog.Any("err", err))
+	}
+}
+
+func (a *App) sendMail(ctx context.Context, kind, to, subject, body string) {
+	if a.Mail == nil {
+		return
+	}
+	if err := jobs.Enqueue(ctx, a.Pool, jobs.KindMail, letter{Kind: kind, To: to, Subject: subject, Body: body}, jobs.Options{MaxAttempts: 5}); err != nil {
+		a.Logger.LogAttrs(ctx, slog.LevelWarn, "queue mail failed", slog.String("kind", kind), slog.Any("err", err))
+	}
+}
+
+func (a *App) deliverMail(ctx context.Context, j jobs.Job) error {
+	var l letter
+	if err := j.Decode(&l); err != nil {
+		return jobs.Permanent(err)
+	}
+	return a.Mail.Send(ctx, l.Kind, l.To, l.Subject, l.Body)
 }
 
 func (a *App) cleanup(ctx context.Context, _ jobs.Job) error {

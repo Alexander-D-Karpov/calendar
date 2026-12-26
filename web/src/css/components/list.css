@@ -1,0 +1,121 @@
+/* Rows of settings and search. */
+.list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.list-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    min-height: 56px;
+    padding: 10px 0;
+    border-top: 1px solid var(--border);
+}
+
+.list-main {
+    flex: 1 1 220px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.list-title {
+    font-weight: 600;
+}
+
+.list-row .actions {
+    justify-content: flex-end;
+}
+
+.table-wrap {
+    overflow-x: auto;
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.table th,
+.table td {
+    padding: 10px 16px 10px 0;
+    text-align: left;
+    vertical-align: top;
+    border-top: 1px solid var(--border);
+}
+
+.table th {
+    padding-block: 8px;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--muted);
+    border-top: 0;
+}
+
+.table td.actions {
+    display: table-cell;
+    padding-right: 0;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.table .actions-row,
+.actions-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.table td.actions .actions-row {
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+}
+
+.actions-row form,
+.table form {
+    margin: 0;
+}
+
+.meta {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 4px 16px;
+    margin: 0;
+}
+
+.meta dt {
+    color: var(--muted);
+}
+
+.meta dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.tick {
+    display: inline-block;
+    flex: none;
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    color: inherit;
+    vertical-align: -3px;
+    background: none;
+    border: 1.5px solid currentcolor;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+button.tick {
+    width: 20px;
+    height: 20px;
+    border-color: var(--c, var(--border-strong));
+}
+
+.tick[aria-checked="true"],
+.tick[aria-pressed="true"] {
+    background: var(--done) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3.6 7.2l2.2 2.2L10.4 4.8' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100%;
+    border-color: var(--done);
+}

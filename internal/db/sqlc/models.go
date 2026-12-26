@@ -128,9 +128,61 @@ type Event struct {
 	Search       interface{}
 }
 
+type EventGuest struct {
+	EventID    uuid.UUID
+	UserID     uuid.UUID
+	Status     string
+	InvitedAt  time.Time
+	AnsweredAt *time.Time
+}
+
 type EventReminder struct {
 	EventID       uuid.UUID
 	MinutesBefore int32
+}
+
+type EventRequest struct {
+	EventID    uuid.UUID
+	ShareID    *uuid.UUID
+	Name       string
+	Email      string
+	Note       string
+	Status     string
+	CreatedAt  time.Time
+	AnsweredAt *time.Time
+}
+
+type FriendInvite struct {
+	ID        uuid.UUID
+	OwnerID   uuid.UUID
+	Email     *string
+	ToUserID  *uuid.UUID
+	Label     string
+	TokenHash []byte
+	TokenEnc  []byte
+	Detail    string
+	CreatedAt time.Time
+	ExpiresAt time.Time
+}
+
+type FriendInviteCalendar struct {
+	InviteID   uuid.UUID
+	CalendarID uuid.UUID
+	OwnerID    uuid.UUID
+}
+
+type Friendship struct {
+	UserID    uuid.UUID
+	FriendID  uuid.UUID
+	Detail    string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+type FriendshipCalendar struct {
+	UserID     uuid.UUID
+	FriendID   uuid.UUID
+	CalendarID uuid.UUID
 }
 
 type GoogleAccount struct {
@@ -270,6 +322,7 @@ type ShareLink struct {
 	UpdatedAt      time.Time
 	RevokedAt      *time.Time
 	ShowSleep      bool
+	AllowEvents    bool
 }
 
 type ShareLinkCalendar struct {

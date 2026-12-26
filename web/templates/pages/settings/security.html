@@ -2,7 +2,7 @@
 {{define "main"}}{{template "settings-main" .}}{{end}}
 {{define "content"}}
 <h1>Security</h1>
-<section class="card">
+<section class="section">
     <h2>Password</h2>
     {{with .Form.Error}}<p class="form-error" role="alert">{{.}}</p>{{end}}
     {{if or .Data.HasPassword .Data.Fresh}}
@@ -16,7 +16,7 @@
             {{with .Form.Err "current_password"}}<p class="field-error">{{.}}</p>{{end}}
         </div>
         {{end}}
-        <div class="row">
+        <div class="pair">
             <div class="field">
                 <label for="sec-new">New password</label>
                 <input id="sec-new" name="password" type="password" autocomplete="new-password" required minlength="{{.Data.MinPassword}}"{{if .Form.Err "password"}} aria-invalid="true"{{end}}>
@@ -36,7 +36,7 @@
     {{end}}
 </section>
 {{if and $.SMTPEnabled (not .User.Verified)}}
-<section class="card">
+<section class="section">
     <h2>Email</h2>
     <p>Your email address is not confirmed, so you cannot sign in with your password.</p>
     <form method="post" action="/verify/resend">
@@ -46,7 +46,7 @@
 </section>
 {{end}}
 {{if .Data.GoogleOn}}
-<section class="card">
+<section class="section">
     <h2>Google</h2>
     {{with .Data.Google}}
     <p>Linked to <strong>{{.Email}}</strong> since {{$.Time .LinkedAt}}.</p>

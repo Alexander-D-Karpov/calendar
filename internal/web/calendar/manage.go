@@ -17,8 +17,15 @@ type calendarRow struct {
 	Reminders string
 }
 
-type calendarsView struct {
+type calendarGroup struct {
+	Name   string
+	Detail string
+	Href   string // where the source itself is set up
 	Rows   []calendarRow
+}
+
+type calendarsView struct {
+	Groups []calendarGroup
 	Colors []string
 }
 
@@ -41,8 +48,17 @@ func (m *Module) calendarsPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	cv := calendarsView{Colors: view.Colors(nil, list)}
-	for _, c := range list {
-		cv.Rows = append(cv.Rows, calendarRow{Calendar: c, Hex: view.Hex(c.Color), Reminders: web.ReminderLabel(c.DefaultReminders)})
+	groups, err := m.bySource(r.Context(), v.User.ID, list)
+	if err != nil {
+		m.site.Fail(w, r, err)
+		return
+	}
+	for _, g := range groups {
+		cg := calendarGroup{Name: g.name, Detail: g.detail, Href: g.href}
+		for _, c := range g.cals {
+			cg.Rows = append(cg.Rows, calendarRow{Calendar: c, Hex: view.Hex(c.Color), Reminders: web.ReminderLabel(c.DefaultReminders)})
+		}
+		cv.Groups = append(cv.Groups, cg)
 	}
 	m.site.Render(w, r, http.StatusOK, "settings/calendars", v.Page("settings/calendars", "Calendars", cv))
 }

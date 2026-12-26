@@ -34,6 +34,11 @@ func RangeFilter(from, to time.Time) Filter {
 			if Overlaps(c, from, to) {
 				return Refresh
 			}
+		case domain.EntityFriend:
+			// No span: a friendship itself changed, not an event.
+			if c.From == nil || Overlaps(c, from, to) {
+				return Refresh
+			}
 		case domain.EntityCalendar, domain.EntityList, domain.EntitySettings:
 			return Refresh
 		}

@@ -1,0 +1,30 @@
+{{template "base" .}}
+{{define "main"}}{{template "settings-main" .}}{{end}}
+{{define "content"}}{{template "person_form" .}}{{end}}
+{{define "person_form"}}
+<form method="post" action="{{.Data.Action}}" class="form">
+    {{template "form_head" .}}
+    {{with .Form.Error}}<p class="form-error" role="alert">{{.}}</p>{{end}}
+    {{template "csrf" .}}
+    {{if not .Data.Friend}}
+    <div class="field">
+        <label for="inv-email">Email</label>
+        <input id="inv-email" name="email" type="email" maxlength="254" autocomplete="off" autofocus placeholder="Leave empty to only get a link" value="{{.Form.Get "email"}}"{{if .Form.Err "email"}} aria-invalid="true"{{end}}>
+        {{with .Form.Err "email"}}<p class="field-error">{{.}}</p>{{end}}
+    </div>
+    {{end}}
+    <fieldset class="field">
+        <legend>{{if .Data.Friend}}{{.Data.Friend}} sees{{else}}They see{{end}}</legend>
+        {{template "levels" .}}
+    </fieldset>
+    <fieldset class="field">
+        <legend>From calendars</legend>
+        <div class="checks two">{{range .Data.Calendars}}<label class="check"><input type="checkbox" name="cal" value="{{.ID}}"{{if .Checked}} checked{{end}}> {{.Name}}</label>{{end}}</div>
+        {{with .Form.Err "calendars"}}<p class="field-error">{{.}}</p>{{end}}
+    </fieldset>
+    <div class="actions">
+        <button type="submit" class="btn btn-primary">{{if .Data.Friend}}Save{{else}}Invite{{end}}</button>
+        <a class="btn" href="{{.Data.Cancel}}" data-close>Cancel</a>
+    </div>
+</form>
+{{end}}

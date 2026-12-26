@@ -30,9 +30,22 @@ type Block struct {
 	Short     bool
 	Before    bool
 	After     bool
+
+	// Set when the server lays text out itself; X and W count xSteps to a percent
+	// of the column.
+	Placed bool
+	X, W   int
+	Over   bool
+	Inline bool // time and title share a line
+	NoTime bool // no room for the time at all
+	Names  bool // room for the line with people
+	Tip    string
 }
 
 func (b Block) Class() string {
+	if b.Placed {
+		return fmt.Sprintf("gr-%d gs-%d x-%d w-%d hex-%s", b.Row, b.Span, b.X, b.W, b.Color)
+	}
 	return fmt.Sprintf("gr-%d gs-%d lane-%d-%d hex-%s", b.Row, b.Span, b.Lane, b.Lanes, b.Color)
 }
 

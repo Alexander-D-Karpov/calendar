@@ -1,28 +1,32 @@
 {{define "header"}}
-<header class="site-header">
-    <a class="brand" href="/">{{template "icon-brand"}}<span class="bar-label">{{.Footer.AppName}}</span></a>
+<header class="bar">
     {{if .User}}
-    <nav class="site-nav" aria-label="Main">
-        <a href="/"{{if eq .Nav "calendar"}} aria-current="page"{{end}}>{{template "icon-calendar"}}<span>Calendar</span></a>
-        <a href="/todos"{{if eq .Nav "todos"}} aria-current="page"{{end}}>{{template "icon-todos"}}<span>Todos</span></a>
-        <a href="/settings/profile"{{if .InSettings}} aria-current="page"{{end}}>{{template "icon-settings"}}<span>Settings</span></a>
+    <nav class="bar-nav" aria-label="Main">
+        <a class="bar-link" href="/"{{if eq .Nav "calendar"}} aria-current="page"{{end}}>{{template "icon-calendar"}}<span>Calendar</span></a>
+        <a class="bar-link" href="/todos"{{if eq .Nav "todos"}} aria-current="page"{{end}}>{{template "icon-todos"}}<span>Todos</span></a>
+        <a class="bar-link" href="/settings/profile"{{if .InSettings}} aria-current="page"{{end}}>{{template "icon-settings"}}<span class="bar-label">Settings</span></a>
     </nav>
-    <form method="get" action="/search" class="header-search" role="search">
-        <label for="header-q" class="sr-only">Search</label>
-        <input id="header-q" name="q" type="search" autocomplete="off" placeholder="Search" data-search>
-    </form>
-    <div class="site-user">
-        <span class="bar-item">{{template "icon-user"}}<span class="bar-label">{{.User.Name}}</span></span>
-        <form method="post" action="/logout">
-            <input type="hidden" name="csrf_token" value="{{.CSRF}}">
-            <button type="submit" class="bar-item bar-action">{{template "icon-signout"}}<span class="bar-label">Sign out</span></button>
-        </form>
-    </div>
+    <span class="spacer"></span>
+    <a class="bar-link" href="/search" data-key="/" title="Search (/)"{{if eq .Nav "search"}} aria-current="page"{{end}}>{{template "icon-search"}}<span class="bar-label">Search</span></a>
+    {{template "signout" .}}
     {{else}}
-    <nav class="site-nav site-user" aria-label="Account">
-        <a class="bar-item" href="/login">{{template "icon-signin"}}<span>Sign in</span></a>
-        {{if .RegistrationOpen}}<a class="bar-item" href="/register">{{template "icon-register"}}<span>Register</span></a>{{end}}
-    </nav>
+    <a class="bar-link strong" href="/">{{template "icon-brand"}}<span>{{.Footer.AppName}}</span></a>
+    <span class="spacer"></span>
+    {{$next := ""}}{{if eq .Nav "login" "register"}}{{$next = .Form.Get "next"}}{{end}}
+    {{if ne .Nav "login"}}
+    <a class="bar-link" href="/login{{with $next}}?next={{.}}{{end}}">{{template "icon-signin"}}<span>Sign in</span></a>
+    {{end}}
+    {{if and .RegistrationOpen (ne .Nav "register")}}
+    <a class="bar-link" href="/register{{with $next}}?next={{.}}{{end}}" aria-label="Register">
+        {{template "icon-register"}}<span{{if ne .Nav "login"}} class="bar-label"{{end}}>Register</span>
+    </a>
+    {{end}}
     {{end}}
 </header>
+{{end}}
+{{define "signout"}}
+<form method="post" action="/logout">
+    <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+    <button type="submit" class="bar-link" title="Sign out {{.User.Name}}">{{template "icon-signout"}}<span class="bar-label">Sign out</span></button>
+</form>
 {{end}}

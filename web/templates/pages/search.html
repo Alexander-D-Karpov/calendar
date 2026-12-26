@@ -1,11 +1,10 @@
 {{template "base" .}}
 {{define "head-extra"}}
-<link rel="stylesheet" href="{{asset "css/search.css"}}">
 {{with .Data.Colors}}<link rel="stylesheet" href="{{colors .}}">{{end}}
 {{end}}
 {{define "content"}}
 <form method="get" action="/search" class="search-form" role="search">
-    <input name="q" type="search" autocomplete="off" autofocus placeholder="Search events and todos" aria-label="Search" value="{{.Data.Raw}}">
+    <input name="q" type="search" autocomplete="off" autofocus data-search placeholder="Search events and todos" aria-label="Search" value="{{.Data.Raw}}">
     <select name="type" aria-label="What to search">
         {{range .Data.Kinds}}<option value="{{.Value}}"{{if eq $.Data.Type .Value}} selected{{end}}>{{.Label}}</option>{{end}}
     </select>
@@ -27,21 +26,17 @@
     </dl>
 </section>
 {{else if .Data.Rows}}
-<ul class="hit-list" data-findable>
+<ul class="list" data-findable>
     {{range .Data.Rows}}
     <li class="hit hex-{{.Hex}}{{if .Done}} done{{end}}">
-        <a class="hit-title" href="{{.Href}}">{{with .Title}}{{.}}{{else}}(no title){{end}}</a>
-        <div class="hit-meta">
-            <span class="swatch"></span>
-            <span>{{.Container}}</span>
-            {{with .When}}<span>{{.}}</span>{{end}}
-            <span class="muted">{{if eq .Kind "todo"}}todo{{else}}event{{end}}</span>
-        </div>
-        {{with .Snippet}}<p class="hit-snippet">{{.}}</p>{{end}}
+        <span class="swatch" aria-hidden="true"></span>
+        <a href="{{.Href}}">{{with .Title}}{{.}}{{else}}(no title){{end}}</a>
+        <div class="hint">{{with .When}}{{.}}, {{end}}{{.Container}}{{if eq .Kind "todo"}}, todo{{end}}</div>
+        {{with .Snippet}}<p class="small">{{.}}</p>{{end}}
     </li>
     {{end}}
 </ul>
-<nav class="pager" aria-label="Results">
+<nav class="actions" aria-label="Results">
     {{with .Data.PrevHref}}<a class="btn btn-small" href="{{.}}" rel="prev">Previous</a>{{end}}
     {{with .Data.NextHref}}<a class="btn btn-small" href="{{.}}" rel="next">Next</a>{{end}}
 </nav>
@@ -49,3 +44,4 @@
 <p class="muted">Nothing matched. Try fewer words, or drop a filter.</p>
 {{end}}
 {{end}}
+{{define "search_suggest"}}{{range .Data.Rows}}<a class="pop-item" href="{{.Href}}"{{if ne .Kind "todo"}} data-dialog{{end}}><span class="when">{{.When}}</span><span>{{with .Title}}{{.}}{{else}}(no title){{end}}</span></a>{{end}}{{if .Data.Rows}}<a class="pop-item muted" href="/search?q={{.Data.Raw}}">All results</a>{{end}}{{end}}
