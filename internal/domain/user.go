@@ -58,6 +58,7 @@ func (u User) Name() string {
 }
 
 const ProviderGoogle = "google"
+const ProviderPocket = "pocket"
 
 type Identity struct {
 	ID       ID

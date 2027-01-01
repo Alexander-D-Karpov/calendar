@@ -94,6 +94,10 @@ func (c *Config) read(r *reader) {
 
 	c.Google.ClientID = r.str("GOOGLE_CLIENT_ID", "")
 	c.Google.ClientSecret = r.secret("GOOGLE_CLIENT_SECRET")
+	c.Pocket.ClientID = r.str("OIDC_CLIENT_ID", "")
+	c.Pocket.ClientSecret = r.secret("OIDC_CLIENT_SECRET")
+	c.Pocket.Issuer = r.str("OIDC_ISSUER", "")
+	c.Pocket.RedirectURI = r.str("OIDC_REDIRECT_URI", "")
 	c.Google.SyncEnabled = r.boolean("GOOGLE_SYNC_ENABLED", "true")
 	c.Google.WebhooksEnabled = r.boolean("GOOGLE_WEBHOOKS_ENABLED", "true")
 	c.Google.PollInterval = r.duration("GOOGLE_POLL_INTERVAL", "5m", time.Minute)

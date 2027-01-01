@@ -50,6 +50,7 @@ type Config struct {
 	Security     Security
 	Registration Registration
 	Google       Google
+	Pocket       Pocket
 	SMTP         SMTP
 	WebPush      WebPush
 	RateLimit    RateLimits
@@ -148,6 +149,14 @@ func (r Registration) EmailAllowed(email string) bool {
 	}
 	domain := strings.ToLower(strings.TrimSpace(email[at+1:]))
 	return slices.Contains(r.AllowedDomains, domain)
+}
+
+type Pocket struct {
+	ClientID, ClientSecret, Issuer, RedirectURI string
+}
+
+func (p Pocket) Enabled() bool {
+	return p.ClientID != "" && p.ClientSecret != "" && strings.HasPrefix(p.Issuer, "https://") && strings.HasPrefix(p.RedirectURI, "https://")
 }
 
 type Google struct {

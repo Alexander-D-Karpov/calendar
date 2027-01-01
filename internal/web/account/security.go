@@ -15,6 +15,7 @@ const securityPath = "/settings/security"
 type securityView struct {
 	HasPassword bool
 	Google      *domain.Identity
+	Pocket      *domain.Identity
 	GoogleOn    bool
 	Fresh       bool
 	MinPassword int
@@ -44,6 +45,7 @@ func (a *Pages) renderSecurity(w http.ResponseWriter, r *http.Request, status in
 		Data: securityView{
 			HasPassword: u.HasPassword(),
 			Google:      googleIdentity(ids),
+			Pocket:      pocketIdentity(ids),
 			GoogleOn:    a.google != nil,
 			Fresh:       p.Fresh(a.clock.Now()),
 			MinPassword: a.cfg.Security.PasswordMinLength,

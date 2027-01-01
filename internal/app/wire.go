@@ -154,7 +154,7 @@ func (a *App) Handler() (http.Handler, error) {
 		}),
 		httpx.Recover(a.Logger),
 		httpx.SecurityHeaders(httpx.SecurityOptions{
-			CSP:  httpx.BuildCSP(cfg.App.BaseURL),
+			CSP:  httpx.BuildCSP(cfg.App.BaseURL, cfg.Pocket.Issuer),
 			HSTS: cfg.App.Secure(),
 		}),
 		httpx.BodyLimit(bodyLimit(cfg)),

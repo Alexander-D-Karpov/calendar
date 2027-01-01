@@ -18,6 +18,15 @@
     </div>
     <button type="submit" class="btn btn-primary btn-block">Sign in</button>
 </form>
+{{if .PocketLogin}}
+<form method="post" action="/auth/pocket" class="form">
+    <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+    <input type="hidden" name="intent" value="login">
+    <input type="hidden" name="next" value="{{.Form.Get "next"}}">
+    <input type="hidden" name="timezone" value="" data-timezone>
+    <button type="submit" class="btn btn-block"><span>Continue with Pocket ID</span></button>
+</form>
+{{end}}
 {{if .GoogleLogin}}
 <form method="post" action="/auth/google" class="form">
     <input type="hidden" name="csrf_token" value="{{.CSRF}}">

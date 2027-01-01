@@ -235,3 +235,11 @@ func TestBodyLimit(t *testing.T) {
 		t.Fatalf("small body: %v", readErr)
 	}
 }
+
+func TestPocketFormAction(t *testing.T) {
+	base := mustURL(t, "https://calendar.test")
+	csp := BuildCSP(base, "https://auth.test/issuer", "http://unsafe.test")
+	if !strings.Contains(csp, "form-action 'self' https://accounts.google.com https://auth.test;") || strings.Contains(csp, "unsafe.test") {
+		t.Fatal(csp)
+	}
+}

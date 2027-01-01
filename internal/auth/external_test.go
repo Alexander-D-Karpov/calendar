@@ -179,3 +179,41 @@ func TestChangePassword(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestPocketExplicitLink(t *testing.T) {
+	ctx := context.Background()
+	s, _, _ := newService(t, nil)
+	u := register(t, s, "alice@example.com")
+	other := register(t, s, "bob@example.com")
+	x := External{Provider: domain.ProviderPocket, Subject: "person", Email: u.Email, EmailVerified: true}
+	if _, err := s.ExternalLogin(ctx, x, meta); !errors.Is(err, ErrLinkFirst) {
+		t.Fatalf("automatic association: %v", err)
+	}
+	if err := s.LinkIdentity(ctx, u.ID, x, meta); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.LinkIdentity(ctx, other.ID, x, meta); !errors.Is(err, ErrIdentityTaken) {
+		t.Fatalf("identity reused: %v", err)
+	}
+	for i := 0; i < 2; i++ {
+		iss, err := s.ExternalLogin(ctx, x, meta)
+		if err != nil || iss.User.ID != u.ID {
+			t.Fatalf("login: %v", err)
+		}
+	}
+	if err := s.SetDisabled(ctx, u.ID, true, Meta{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.ExternalLogin(ctx, x, meta); !errors.Is(err, ErrDisabled) {
+		t.Fatalf("disabled: %v", err)
+	}
+	x.Subject = "new"
+	x.Email = "new@example.com"
+	iss, err := s.ExternalLogin(ctx, x, meta)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.UnlinkIdentity(ctx, iss.User.ID, x.Provider, meta); !errors.Is(err, ErrLastLogin) {
+		t.Fatalf("last login: %v", err)
+	}
+}

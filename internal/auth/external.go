@@ -10,6 +10,7 @@ import (
 )
 
 var (
+	ErrLinkFirst        = fmt.Errorf("%w: link Pocket ID in account security first", domain.ErrConflict)
 	ErrIdentityTaken    = fmt.Errorf("%w: this Google account is linked to another user", domain.ErrConflict)
 	ErrAlreadyLinked    = fmt.Errorf("%w: a Google account is already linked", domain.ErrConflict)
 	ErrLastLogin        = fmt.Errorf("%w: set a password before unlinking the only sign-in method", domain.ErrConflict)
@@ -52,6 +53,9 @@ func (s *Service) ExternalLogin(ctx context.Context, x External, m Meta) (*Issue
 	u, err := s.repo.UserByEmail(ctx, email)
 	switch {
 	case err == nil:
+		if x.Provider == domain.ProviderPocket {
+			return nil, ErrLinkFirst
+		}
 		if err := s.adopt(ctx, u, x, m); err != nil {
 			return nil, err
 		}
@@ -85,7 +89,7 @@ func (s *Service) adopt(ctx context.Context, u domain.User, x External, m Meta) 
 }
 
 func (s *Service) externalSignup(ctx context.Context, x External, email string) (domain.User, error) {
-	if !s.reg.Enabled || !s.reg.GoogleEnabled {
+	if !s.reg.Enabled || (x.Provider != domain.ProviderPocket && !s.reg.GoogleEnabled) {
 		return domain.User{}, ErrRegistrationClosed
 	}
 	if !s.reg.EmailAllowed(email) {

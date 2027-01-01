@@ -33,7 +33,14 @@ func SecurityHeaders(opts SecurityOptions) Middleware {
 	}
 }
 
-func BuildCSP(base *url.URL) string {
+func BuildCSP(base *url.URL, issuers ...string) string {
+	formAction := "form-action 'self' https://accounts.google.com"
+	for _, raw := range issuers {
+		if u, err := url.Parse(raw); err == nil && u.Scheme == "https" && u.Hostname() != "" && u.User == nil && !strings.ContainsAny(u.Host, ";*") {
+			formAction += " https://" + u.Host
+		}
+	}
+
 	wsScheme := "ws"
 	if base.Scheme == "https" {
 		wsScheme = "wss"
@@ -47,7 +54,7 @@ func BuildCSP(base *url.URL) string {
 		"connect-src 'self' " + wsScheme + "://" + base.Host,
 		"worker-src 'self'",
 		"manifest-src 'self'",
-		"form-action 'self' https://accounts.google.com",
+		formAction,
 		"frame-ancestors 'none'",
 		"base-uri 'none'",
 		"object-src 'none'",

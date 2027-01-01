@@ -17,6 +17,7 @@ type registerView struct {
 type reauthView struct {
 	Password bool
 	Google   bool
+	Pocket   bool
 }
 
 func (a *Pages) loginPage(w http.ResponseWriter, r *http.Request) {
@@ -140,7 +141,7 @@ func (a *Pages) renderReauth(w http.ResponseWriter, r *http.Request, status int,
 		a.site.Fail(w, r, err)
 		return
 	}
-	rv := reauthView{Password: u.HasPassword(), Google: a.google != nil && googleIdentity(ids) != nil}
+	rv := reauthView{Pocket: a.cfg.Pocket.Enabled() && pocketIdentity(ids) != nil, Password: u.HasPassword(), Google: a.google != nil && googleIdentity(ids) != nil}
 	a.site.Render(w, r, status, "reauth", &web.Page{Title: "Confirm it is you", User: &u, Form: f, Data: rv})
 }
 

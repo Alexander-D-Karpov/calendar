@@ -84,18 +84,20 @@ func (f *Form) SetError(err error) bool {
 		f.Error = "This link expired or was already used. Ask for a new one."
 	case errors.Is(err, auth.ErrNoPassword):
 		f.Error = "This account has no password."
+	case errors.Is(err, auth.ErrLinkFirst):
+		f.Error = "Sign in to your existing account first, then link Pocket ID in Settings → Security."
 	case errors.Is(err, auth.ErrEmailUnverified):
-		f.Error = "The Google account email is not verified."
+		f.Error = "The external account email is not verified."
 	case errors.Is(err, auth.ErrDomainNotAllowed):
 		f.Error = "This email domain cannot register."
 	case errors.Is(err, auth.ErrIdentityTaken):
-		f.Error = "This Google account is linked to another user."
+		f.Error = "This external account is linked to another user."
 	case errors.Is(err, auth.ErrAlreadyLinked):
-		f.Error = "A Google account is already linked. Unlink it first."
+		f.Error = "An account from this provider is already linked. Unlink it first."
 	case errors.Is(err, auth.ErrLastLogin):
-		f.Error = "Set a password before unlinking Google, it is your only way to sign in."
+		f.Error = "Set a password before unlinking an account."
 	case errors.Is(err, auth.ErrWrongIdentity):
-		f.Error = "Sign in with the Google account linked to this user."
+		f.Error = "Sign in with the external account linked to this user."
 	default:
 		return false
 	}

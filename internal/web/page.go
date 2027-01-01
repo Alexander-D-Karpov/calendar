@@ -46,6 +46,7 @@ type Page struct {
 	Footer           *Footer
 	RegistrationOpen bool
 	GoogleLogin      bool
+	PocketLogin      bool
 	GoogleSignup     bool
 	GoogleSync       bool
 	SMTPEnabled      bool
@@ -178,6 +179,7 @@ func (s *Server) fill(w http.ResponseWriter, r *http.Request, p *Page) {
 	p.Footer = s.footer
 	p.RegistrationOpen = s.RegistrationOpen()
 	p.GoogleLogin = s.cfg.Google.Enabled()
+	p.PocketLogin = s.cfg.Pocket.Enabled()
 	p.GoogleSignup = p.GoogleLogin && s.cfg.Registration.Enabled && s.cfg.Registration.GoogleEnabled
 	p.GoogleSync = s.cfg.Google.SyncActive()
 	p.SMTPEnabled = s.cfg.SMTP.Enabled()
